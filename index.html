@@ -1,0 +1,3410 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DONATIK — Game Simulasi Toko Donat &amp; Sastra SMP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       TEMA VISUAL TOKO DONAT PASTEL DONATIK
+    ========================================================================= */
+    :root {
+      --stripe-pink: #ffeaf0;
+      --stripe-cream: #fff6f8;
+      --cocoa-dark: #4a2e1b;
+      --berry-pink: #ff558c;
+      --berry-deep: #d9386e;
+      --counter-wood: #d29a6c;
+      --counter-trim: #b57b4e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--cocoa-dark);
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--stripe-cream);
+      background-image: repeating-linear-gradient(
+        90deg,
+        var(--stripe-pink) 0px,
+        var(--stripe-pink) 36px,
+        var(--stripe-cream) 36px,
+        var(--stripe-cream) 72px
+      );
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Efek tombol 3D lembut ala game kasual */
+    .btn-pill-pink {
+      background: linear-gradient(180deg, #ff79a6 0%, #ff4d88 100%);
+      box-shadow: 0 5px 0 #c93266, 0 10px 20px rgba(255, 77, 136, 0.25);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+    .btn-pill-pink:hover {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+    }
+    .btn-pill-pink:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #c93266, 0 4px 10px rgba(255, 77, 136, 0.2);
+    }
+
+    .btn-pill-teal {
+      background: linear-gradient(180deg, #43c6cc 0%, #26a6ad 100%);
+      box-shadow: 0 5px 0 #1b7d82, 0 8px 16px rgba(38, 166, 173, 0.22);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+    .btn-pill-teal:hover {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+    }
+    .btn-pill-teal:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #1b7d82;
+    }
+
+    .btn-pill-white {
+      background: linear-gradient(180deg, #ffffff 0%, #fdf8f9 100%);
+      box-shadow: 0 4px 0 #e6cfd6, 0 6px 14px rgba(74, 46, 27, 0.08);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-pill-white:hover {
+      transform: translateY(-1px);
+    }
+    .btn-pill-white:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #e6cfd6;
+    }
+
+    /* Animasi mengambang lembut pada ikon donat & pelanggan */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-7px) rotate(1.5deg); }
+    }
+    .animate-float-slow {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    @keyframes floatAlt {
+      0%, 100% { transform: translateY(0px) rotate(-6deg); }
+      50% { transform: translateY(-10px) rotate(6deg); }
+    }
+    .animate-float-alt {
+      animation: floatAlt 4.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseSparkle {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(1.25); opacity: 1; }
+    }
+    .animate-sparkle {
+      animation: pulseSparkle 2.4s ease-in-out infinite;
+    }
+
+    /* Kanopi bergelombang ala toko kue pastel */
+    .bakery-awning {
+      background: repeating-linear-gradient(
+        90deg,
+        #ff6b9d 0px,
+        #ff6b9d 34px,
+        #ffffff 34px,
+        #ffffff 68px
+      );
+      border-bottom: 4px solid #e0487b;
+      box-shadow: 0 6px 14px rgba(217, 56, 110, 0.14);
+    }
+
+    /* Efek meja cokelat muda di bagian bawah Title Screen */
+    .wooden-counter-bottom {
+      background: linear-gradient(180deg, #e5b183 0%, #c88d5c 100%);
+      border-top: 5px solid #a86d3f;
+      box-shadow: inset 0 4px 8px rgba(255, 255, 255, 0.35);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <main class="flex-1 flex flex-col">
+    <!-- =======================================================================
+         LAYAR 1: TITLE SCREEN (HALAMAN PEMBUKA)
+    ======================================================================== -->
+    <section id="screen-title" class="screen-section relative flex-1 flex flex-col justify-between overflow-hidden">
+      <!-- KANOPI TOKO KUE PASTEL ATAS -->
+      <div class="bakery-awning w-full h-4 sm:h-5"></div>
+
+      <!-- DEKORASI DONAT & KILAU MENGAMBANG DI LATAR -->
+      <div class="pointer-events-none select-none" aria-hidden="true">
+        <div class="animate-float-alt hidden sm:flex items-center justify-center w-14 h-14 rounded-full bg-white/80 border-2 border-pink-200 shadow-sm text-2xl absolute top-20 left-8">
+          🍩
+        </div>
+        <div class="animate-float-slow hidden sm:flex items-center justify-center w-12 h-12 rounded-full bg-white/80 border-2 border-amber-200 shadow-sm text-xl absolute top-28 right-10">
+          ✨
+        </div>
+        <div class="animate-float-slow hidden md:flex items-center justify-center w-14 h-14 rounded-full bg-white/80 border-2 border-teal-200 shadow-sm text-2xl absolute bottom-28 left-12">
+          🪶
+        </div>
+        <div class="animate-float-alt hidden md:flex items-center justify-center w-12 h-12 rounded-full bg-white/80 border-2 border-rose-200 shadow-sm text-xl absolute bottom-32 right-12">
+          🍓
+        </div>
+      </div>
+
+      <!-- BAR ATAS -->
+      <header class="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-3 flex items-center justify-between z-10">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/95 border-2 border-pink-200 shadow-xs">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#ff4d88] animate-ping"></span>
+          <span class="text-xs font-extrabold text-[#5a3721]">Bahasa Indonesia • SMP</span>
+        </div>
+        <div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/90 border border-amber-200 text-xs font-extrabold text-[#8a583b] shadow-2xs">
+          <span>🏪</span>
+          <span>Toko Donat Puitis</span>
+        </div>
+      </header>
+
+      <!-- KONTEN UTAMA TENGAH -->
+      <div class="w-full max-w-2xl mx-auto px-4 py-4 flex flex-col items-center text-center space-y-4 my-auto z-10">
+        <!-- ETALASE 3 DONAT MINI MENGAMBANG -->
+        <div class="flex items-end justify-center gap-2 sm:gap-4 select-none" aria-hidden="true">
+          <!-- Donat Kiri (Matcha) -->
+          <div class="animate-float-alt hidden xs:block sm:block mb-1">
+            <svg width="74" height="56" viewBox="0 0 136 94" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="68" cy="62" rx="52" ry="18" fill="#FFFFFF" stroke="#B7E4C7" stroke-width="3" />
+              <ellipse cx="68" cy="44" rx="38" ry="22" fill="#D99B52" stroke="#7A4922" stroke-width="2.5" />
+              <path d="M31 41C31 28.5 47.5 21 68 21C88.5 21 105 28.5 105 41C105 46 100 49 95 47.5C90 46 88 51 82 51C76 51 74 47 68 47C62 47 60 51 54 51C48 51 46 46 41 47.5C36 49 31 46 31 41Z" fill="#6BCB77" stroke="#7A4922" stroke-width="2.2" />
+              <ellipse cx="68" cy="38" rx="13" ry="6.5" fill="#FFF7F9" stroke="#7A4922" stroke-width="2.2" />
+            </svg>
+          </div>
+
+          <!-- Donat Utama Tengah (Stroberi) -->
+          <div class="animate-float-slow">
+            <svg width="144" height="98" viewBox="0 0 136 94" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="68" cy="64" rx="58" ry="22" fill="#E9C7D1" opacity="0.65" />
+              <ellipse cx="68" cy="60" rx="56" ry="20" fill="#FFFFFF" stroke="#F4C2D2" stroke-width="2.5" />
+              <ellipse cx="68" cy="60" rx="38" ry="12" stroke="#FCE4EC" stroke-width="2" />
+              <ellipse cx="68" cy="44" rx="38" ry="22" fill="#D99B52" stroke="#7A4922" stroke-width="2.5" />
+              <path d="M31 41C31 28.5 47.5 21 68 21C88.5 21 105 28.5 105 41C105 46 100 49 95 47.5C90 46 88 51 82 51C76 51 74 47 68 47C62 47 60 51 54 51C48 51 46 46 41 47.5C36 49 31 46 31 41Z" fill="#FF6B9D" stroke="#7A4922" stroke-width="2.2" />
+              <ellipse cx="68" cy="38" rx="13" ry="6.5" fill="#FFF7F9" stroke="#7A4922" stroke-width="2.2" />
+              <rect x="47" y="29" width="6" height="2.4" rx="1.2" transform="rotate(-18 47 29)" fill="#FFFFFF" />
+              <rect x="82" y="28" width="6" height="2.4" rx="1.2" transform="rotate(20 82 28)" fill="#FFF3B0" />
+              <rect x="43" y="38" width="6" height="2.4" rx="1.2" transform="rotate(14 43 38)" fill="#A8F0E8" />
+              <rect x="86" y="37" width="6" height="2.4" rx="1.2" transform="rotate(-22 86 37)" fill="#FFFFFF" />
+              <rect x="65" y="25" width="6" height="2.4" rx="1.2" fill="#FFF3B0" />
+            </svg>
+          </div>
+
+          <!-- Donat Kanan (Blueberry) -->
+          <div class="animate-float-alt hidden xs:block sm:block mb-1">
+            <svg width="74" height="56" viewBox="0 0 136 94" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="68" cy="62" rx="52" ry="18" fill="#FFFFFF" stroke="#C5CAE9" stroke-width="3" />
+              <ellipse cx="68" cy="44" rx="38" ry="22" fill="#D99B52" stroke="#7A4922" stroke-width="2.5" />
+              <path d="M31 41C31 28.5 47.5 21 68 21C88.5 21 105 28.5 105 41C105 46 100 49 95 47.5C90 46 88 51 82 51C76 51 74 47 68 47C62 47 60 51 54 51C48 51 46 46 41 47.5C36 49 31 46 31 41Z" fill="#6C7AE0" stroke="#7A4922" stroke-width="2.2" />
+              <ellipse cx="68" cy="38" rx="13" ry="6.5" fill="#FFF7F9" stroke="#7A4922" stroke-width="2.2" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- PIL SUBJUDUL -->
+        <div class="px-4 py-1.5 rounded-full bg-gradient-to-r from-pink-50 via-white to-amber-50 border-2 border-pink-300 shadow-xs">
+          <span class="text-[11px] sm:text-xs font-extrabold tracking-wider uppercase text-[#d9386e]">
+            ✨ GAME SIMULASI MANAJEMEN WAKTU &amp; SASTRA ✨
+          </span>
+        </div>
+
+        <!-- JUDUL UTAMA DONATIK -->
+        <div class="relative inline-block">
+          <h1 class="font-display text-5xl sm:text-7xl font-bold tracking-tight leading-none select-none drop-shadow-xs">
+            <span class="text-[#56331c]">DONA</span><span class="text-[#ff4d88]">TIK</span>
+          </h1>
+          <span class="animate-sparkle absolute -top-2 -right-5 text-xl select-none" aria-hidden="true">🌟</span>
+        </div>
+
+        <!-- KOTAK NARASI PEMBUKA -->
+        <div class="w-full max-w-xl bg-white/95 rounded-3xl border-2 border-pink-300 shadow-md px-5 sm:px-8 py-4 sm:py-5 relative">
+          <div class="flex items-center justify-center gap-2 mb-1.5">
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold">⏱ 5 Menit</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-extrabold">❤ 3 Nyawa</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[11px] font-extrabold">🍩 Toko 3D</span>
+          </div>
+          <p class="text-sm sm:text-base font-bold text-[#4a2e1b] leading-relaxed">
+            “Selamat datang di toko donatmu! Tapi hari ini aneh... pembeli nggak mau pesan biasa. Mereka cuma ngomong pakai puisi. Tugasmu: pahami maknanya, lalu pilihkan topping yang paling cocok!”
+          </p>
+        </div>
+
+        <!-- SUSUNAN TOMBOL UTAMA -->
+        <div class="w-full max-w-md space-y-3 pt-1">
+          <button
+            type="button"
+            onclick="navigateTo('screen-identity')"
+            class="btn-pill-pink w-full py-4 px-6 rounded-2xl text-white font-extrabold text-base sm:text-lg tracking-wide flex items-center justify-center gap-2.5 cursor-pointer"
+          >
+            <span class="text-xl">▶</span>
+            <span>MULAI BERMAIN</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="navigateTo('screen-menu')"
+            class="btn-pill-teal w-full py-3.5 px-6 rounded-2xl text-white font-extrabold text-sm sm:text-base tracking-wide flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span class="text-lg">⊞</span>
+            <span>MENU PERMAINAN</span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onclick="navigateTo('screen-settings')"
+              class="btn-pill-white py-3 px-4 rounded-2xl border-2 border-pink-200 text-[#4a2e1b] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>⚙</span>
+              <span>PENGATURAN</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="navigateTo('screen-about')"
+              class="btn-pill-white py-3 px-4 rounded-2xl border-2 border-pink-200 text-[#4a2e1b] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>ⓘ</span>
+              <span>TENTANG GAME</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MEJA BAWAH COKELAT MUDA -->
+      <div class="wooden-counter-bottom w-full h-8 sm:h-10 mt-3 flex items-center justify-center">
+        <span class="text-[11px] font-extrabold tracking-widest uppercase text-[#fff6eb]/90">
+          🍩 SIAP MELAYANI PELANGGAN PUITIS HARI INI 🍩
+        </span>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAYAR 2: MENU PERMAINAN (TAMPILAN KARTU INTERAKTIF & CERIA)
+    ======================================================================== -->
+    <section id="screen-menu" class="screen-section hidden flex-1 flex-col justify-between overflow-hidden">
+      <div class="bakery-awning w-full h-4 sm:h-5"></div>
+
+      <div class="w-full max-w-2xl mx-auto px-4 py-6 my-auto">
+        <div class="bg-white/95 rounded-3xl border-2 border-pink-300 shadow-xl p-5 sm:p-8 space-y-6 relative overflow-hidden">
+          <!-- Header Menu -->
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-dashed border-pink-200 pb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#ff79a6] to-[#ff4d88] text-white flex items-center justify-center text-2xl shadow-sm animate-float-slow">
+                🍩
+              </div>
+              <div>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-[#ff4d88]">Papan Navigasi Toko</span>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold text-[#4a2e1b]">Menu Permainan</h2>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onclick="navigateTo('screen-title')"
+              class="btn-pill-white px-4 py-2 rounded-full text-[#b83360] font-extrabold text-xs sm:text-sm border-2 border-pink-200 cursor-pointer"
+            >
+              ← Halaman Utama
+            </button>
+          </div>
+
+          <!-- Kartu Utama: Buka Toko & Mulai Bermain -->
+          <button
+            type="button"
+            onclick="navigateTo('screen-identity')"
+            class="btn-pill-pink w-full text-left p-4 sm:p-5 rounded-2xl text-white flex items-center justify-between gap-4 cursor-pointer group"
+          >
+            <div class="flex items-center gap-4">
+              <div class="w-13 h-13 shrink-0 rounded-2xl bg-white/25 backdrop-blur-2xs flex items-center justify-center text-2xl font-extrabold">
+                ▶
+              </div>
+              <div>
+                <div class="text-xs font-extrabold uppercase tracking-wider text-pink-100">Siap Melayani</div>
+                <div class="text-lg sm:text-xl font-extrabold">Mulai Permainan</div>
+                <div class="text-xs text-pink-50/95">Isi nama, kelas &amp; absen lalu masuk ke toko donat 3D</div>
+              </div>
+            </div>
+            <span class="text-2xl font-extrabold group-hover:translate-x-1.5 transition">›</span>
+          </button>
+
+          <!-- Grid 2x2 Kartu Fitur -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <!-- Kartu 2: Cara Bermain -->
+            <button
+              type="button"
+              onclick="navigateTo('screen-howto')"
+              class="text-left p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50/70 hover:from-amber-100/80 hover:to-orange-100/70 border-2 border-amber-200 hover:border-amber-400 shadow-2xs transition cursor-pointer group flex flex-col justify-between gap-3"
+            >
+              <div class="flex items-center justify-between">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-b from-[#ffd24c] to-[#f5b400] text-[#4a2e1b] flex items-center justify-center text-xl shadow-xs">
+                  📖
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-white text-amber-800 text-[11px] font-extrabold border border-amber-200">
+                  7 Langkah
+                </span>
+              </div>
+              <div>
+                <div class="text-base font-extrabold text-[#4a2e1b] group-hover:text-amber-900">Cara Bermain</div>
+                <p class="text-xs text-[#7a5236] mt-0.5 leading-relaxed">
+                  Panduan antrean, kuis larik puisi, topping &amp; aturan timer
+                </p>
+              </div>
+            </button>
+
+            <!-- Kartu 3: Materi Puisi -->
+            <button
+              type="button"
+              onclick="navigateTo('screen-material')"
+              class="text-left p-4 rounded-2xl bg-gradient-to-br from-teal-50 to-cyan-50/70 hover:from-teal-100/80 hover:to-cyan-100/70 border-2 border-teal-200 hover:border-teal-400 shadow-2xs transition cursor-pointer group flex flex-col justify-between gap-3"
+            >
+              <div class="flex items-center justify-between">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-b from-[#43c6cc] to-[#26a6ad] text-white flex items-center justify-center text-xl shadow-xs">
+                  🪶
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-white text-teal-800 text-[11px] font-extrabold border border-teal-200">
+                  9 Puisi SMP
+                </span>
+              </div>
+              <div>
+                <div class="text-base font-extrabold text-[#4a2e1b] group-hover:text-teal-900">Materi Puisi</div>
+                <p class="text-xs text-[#5d473a] mt-0.5 leading-relaxed">
+                  Baca teks puisi lengkap beserta makna keseluruhannya
+                </p>
+              </div>
+            </button>
+
+            <!-- Kartu 4: Pengaturan -->
+            <button
+              type="button"
+              onclick="navigateTo('screen-settings')"
+              class="text-left p-4 rounded-2xl bg-gradient-to-br from-rose-50 to-pink-50/70 hover:from-rose-100/80 hover:to-pink-100/70 border-2 border-pink-200 hover:border-pink-400 shadow-2xs transition cursor-pointer group flex flex-col justify-between gap-3"
+            >
+              <div class="flex items-center justify-between">
+                <div class="w-11 h-11 rounded-2xl bg-[#5c3822] text-white flex items-center justify-center text-xl shadow-xs">
+                  🔊
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-white text-[#b83360] text-[11px] font-extrabold border border-pink-200">
+                  Audio
+                </span>
+              </div>
+              <div>
+                <div class="text-base font-extrabold text-[#4a2e1b]">Pengaturan</div>
+                <p class="text-xs text-[#7a5236] mt-0.5 leading-relaxed">
+                  Nyalakan atau matikan efek suara interaksi toko
+                </p>
+              </div>
+            </button>
+
+            <!-- Kartu 5: Tentang Game -->
+            <button
+              type="button"
+              onclick="navigateTo('screen-about')"
+              class="text-left p-4 rounded-2xl bg-gradient-to-br from-purple-50 to-indigo-50/70 hover:from-purple-100/80 hover:to-indigo-100/70 border-2 border-purple-200 hover:border-purple-400 shadow-2xs transition cursor-pointer group flex flex-col justify-between gap-3"
+            >
+              <div class="flex items-center justify-between">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-b from-[#a855f7] to-[#7e22ce] text-white flex items-center justify-center text-xl shadow-xs">
+                  ⓘ
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-white text-purple-800 text-[11px] font-extrabold border border-purple-200">
+                  Info Media
+                </span>
+              </div>
+              <div>
+                <div class="text-base font-extrabold text-[#4a2e1b]">Tentang Game</div>
+                <p class="text-xs text-[#694d70] mt-0.5 leading-relaxed">
+                  Informasi mata pelajaran &amp; tujuan pembelajaran sastra
+                </p>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="wooden-counter-bottom w-full h-7 sm:h-9"></div>
+    </section>
+
+    <!-- =======================================================================
+         LAYAR 3: CARA BERMAIN (7 KARTU PANDUAN)
+    ======================================================================== -->
+    <section id="screen-howto" class="screen-section hidden flex-1 items-center justify-center p-4 sm:p-6">
+      <div class="w-full max-w-4xl bg-white/95 rounded-3xl border-2 border-pink-300 shadow-lg p-5 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#ff4d88]">Panduan Bermain</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-[#4a2e1b]">Cara Bermain DONATIK</h2>
+          </div>
+          <button
+            type="button"
+            onclick="navigateTo('screen-menu')"
+            class="px-4 py-2 rounded-full bg-pink-50 hover:bg-pink-100 text-[#b83360] font-bold text-xs sm:text-sm border border-pink-200 transition cursor-pointer"
+          >
+            ← Kembali ke Menu
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div class="p-4 rounded-2xl bg-[#fffdf7] border border-amber-200/80 flex items-start gap-3.5">
+            <div class="w-10 h-10 shrink-0 rounded-xl bg-pink-100 text-[#ff4d88] flex items-center justify-center font-extrabold">◎</div>
+            <div>
+              <h3 class="text-sm font-extrabold text-[#4a2e1b] mb-1">1. Tujuan Permainan</h3>
+              <p class="text-xs text-[#6b482e] leading-relaxed">
+                Layani pelanggan toko donat sebanyak mungkin selama 5 menit dengan memahami makna larik puisi dan memberikan topping sesuai permintaan mereka!
+              </p>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-[#fffdf7] border border-amber-200/80 flex items-start gap-3.5">
+            <div class="w-10 h-10 shrink-0 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-extrabold">👥</div>
+            <div>
+              <h3 class="text-sm font-extrabold text-[#4a2e1b] mb-1">2. Melayani Pelanggan</h3>
+              <p class="text-xs text-[#6b482e] leading-relaxed">
+                Pelanggan akan berdatangan secara berkala di antrean toko. Klik pelanggan yang ingin dilayani dan tekan LANJUTKAN untuk membaca percakapan mereka.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-[#fffdf7] border border-amber-200/80 flex items-start gap-3.5">
+            <div class="w-10 h-10 shrink-0 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-extrabold">🪶</div>
+            <div>
+              <h3 class="text-sm font-extrabold text-[#4a2e1b] mb-1">3. Memahami Larik Puisi</h3>
+              <p class="text-xs text-[#6b482e] leading-relaxed">
+                Setiap pelanggan membawa satu larik puisi. Pahami makna tersirat (kiasan) di balik kata-kata puisi tersebut, bukan sekadar arti kamus.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-[#fffdf7] border border-amber-200/80 flex items-start gap-3.5">
+            <div class="w-10 h-10 shrink-0 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold">✓</div>
+            <div>
+              <h3 class="text-sm font-extrabold text-[#4a2e1b] mb-1">4. Menjawab Pertanyaan</h3>
+              <p class="text-xs text-[#6b482e] leading-relaxed">
+                Pilih jawaban makna larik yang paling tepat (A, B, C, atau D). Jawaban benar mendapat poin dan membuka meja topping!
+              </p>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-[#fffdf7] border border-amber-200/80 flex items-start gap-3.5">
+            <div class="w-10 h-10 shrink-0 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center font-extrabold">🍩</div>
+            <div>
+              <h3 class="text-sm font-extrabold text-[#4a2e1b] mb-1">5. Memilih Topping Donat</h3>
+              <p class="text-xs text-[#6b482e] leading-relaxed">
+                Perhatikan dialog pelanggan! Mereka menyebutkan secara langsung topping donat yang diinginkan (Stroberi, Cokelat, Matcha, Vanila, Blueberry, atau Karamel).
+              </p>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-[#fffdf7] border border-amber-200/80 flex items-start gap-3.5">
+            <div class="w-10 h-10 shrink-0 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center font-extrabold">⏱</div>
+            <div>
+              <h3 class="text-sm font-extrabold text-[#4a2e1b] mb-1">6. Fungsi Timer 5 Menit</h3>
+              <p class="text-xs text-[#6b482e] leading-relaxed">
+                Timer utama terus berjalan sejak toko dibuka meskipun kamu sedang membaca dialog, menjawab kuis, atau menghias donat. Ketika waktu mencapai 00:00, permainan selesai dan nilai akhirmu ditampilkan.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-[#fffdf7] border border-amber-200/80 flex items-start gap-3.5 md:col-span-2">
+            <div class="w-10 h-10 shrink-0 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center font-extrabold">❤</div>
+            <div>
+              <h3 class="text-sm font-extrabold text-[#4a2e1b] mb-1">7. Fungsi Nyawa Penjual</h3>
+              <p class="text-xs text-[#6b482e] leading-relaxed">
+                Kamu memiliki 3 nyawa penjual (ikon hati di atas layar). Setiap salah menjawab kuis makna puisi, nyawa berkurang 1. Jika nyawa habis (0), permainan langsung GAME OVER.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onclick="navigateTo('screen-identity')"
+          class="btn-pill-pink w-full py-4 px-6 rounded-2xl text-white font-extrabold text-base tracking-wide cursor-pointer"
+        >
+          SIAP BERMAIN SEKARANG!
+        </button>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAYAR 4: MATERI PUISI SMP (SEMUA MATERI DISATUKAN UNTUK SMP)
+    ======================================================================== -->
+    <section id="screen-material" class="screen-section hidden flex-1 items-center justify-center p-4 sm:p-6">
+      <div class="w-full max-w-4xl bg-white/95 rounded-3xl border-2 border-pink-300 shadow-lg p-5 sm:p-8 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#ff4d88]">Bahan Belajar Sastra</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-[#4a2e1b]">Materi Puisi SMP</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="navigateTo('screen-menu')"
+              class="px-4 py-2 rounded-full bg-pink-50 hover:bg-pink-100 text-[#b83360] font-bold text-xs sm:text-sm border border-pink-200 transition cursor-pointer"
+            >
+              ← Kembali ke Menu
+            </button>
+            <button
+              type="button"
+              onclick="navigateTo('screen-identity')"
+              class="px-4 py-2 rounded-full bg-[#ff4d88] hover:brightness-105 text-white font-bold text-xs sm:text-sm transition cursor-pointer"
+            >
+              Mulai Bermain →
+            </button>
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-5 rounded-2xl bg-pink-50/70 border border-pink-200 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base sm:text-lg font-extrabold text-[#4a2e1b]">
+              Panduan Membaca &amp; Memahami Larik Puisi (SMP)
+            </h3>
+            <span class="px-3 py-1 rounded-full bg-pink-100 text-[#b83360] text-xs font-extrabold">
+              Bahasa Indonesia • SMP
+            </span>
+          </div>
+          <p class="text-sm text-[#63412b] leading-relaxed">
+            Dalam puisi, penyair sering menyampaikan gagasan atau perasaan melalui <b>larik-larik kiasan</b> (makna tersirat). Untuk memahami makna sebuah larik, perhatikan kata kunci, perbandingan/imajinasi yang dipakai, serta suasana atau pesan utama yang ingin disampaikan kepada pembaca.
+          </p>
+        </div>
+
+        <!-- Daftar Lengkap 9 Puisi SMP & Makna Tiap Larik -->
+        <div id="material-content-area" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAYAR 5: PENGATURAN
+    ======================================================================== -->
+    <section id="screen-settings" class="screen-section hidden flex-1 items-center justify-center p-4 sm:p-6">
+      <div class="w-full max-w-lg bg-white/95 rounded-3xl border-2 border-pink-300 shadow-lg p-5 sm:p-7 space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#ff4d88]">Preferensi</span>
+            <h2 class="text-2xl font-extrabold text-[#4a2e1b]">Pengaturan</h2>
+          </div>
+          <button
+            type="button"
+            onclick="navigateTo('screen-title')"
+            class="px-3.5 py-2 rounded-full bg-pink-50 hover:bg-pink-100 text-[#b83360] font-bold text-xs sm:text-sm border border-pink-200 transition cursor-pointer"
+          >
+            ← Halaman Utama
+          </button>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-pink-50/70 border border-pink-200 flex items-center justify-between gap-4">
+          <div>
+            <div class="text-sm font-extrabold text-[#4a2e1b]">Efek Suara Interaksi</div>
+            <div class="text-xs text-[#7a4e32]">Suara klik tombol, jawaban benar, dan penyajian donat</div>
+          </div>
+          <button
+            type="button"
+            id="btn-toggle-sound"
+            onclick="toggleSoundSetting()"
+            class="px-4 py-2 rounded-full bg-[#ff4d88] text-white font-extrabold text-xs sm:text-sm shadow-xs cursor-pointer"
+          >
+            Aktif
+          </button>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-1 text-xs text-[#6b482e]">
+          <div class="font-extrabold text-[#4a2e1b]">Aturan Baku Sesi Permainan</div>
+          <p>• Durasi waktu layanan: <b>5 Menit (05:00)</b></p>
+          <p>• Ketahanan toko: <b>3 Nyawa Penjual</b></p>
+          <p>• Cakupan materi: <b>Semua Puisi Pilihan SMP (1 Larik per Pelanggan)</b></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAYAR 6: TENTANG GAME
+    ======================================================================== -->
+    <section id="screen-about" class="screen-section hidden flex-1 items-center justify-center p-4 sm:p-6">
+      <div class="w-full max-w-xl bg-white/95 rounded-3xl border-2 border-pink-300 shadow-lg p-5 sm:p-7 space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#ff4d88]">Informasi Media</span>
+            <h2 class="text-2xl font-extrabold text-[#4a2e1b]">Tentang DONATIK</h2>
+          </div>
+          <button
+            type="button"
+            onclick="navigateTo('screen-title')"
+            class="px-3.5 py-2 rounded-full bg-pink-50 hover:bg-pink-100 text-[#b83360] font-bold text-xs sm:text-sm border border-pink-200 transition cursor-pointer"
+          >
+            ← Halaman Utama
+          </button>
+        </div>
+
+        <div class="space-y-3 text-sm text-[#5c3c24] leading-relaxed">
+          <p>
+            <b>DONATIK</b> adalah media pembelajaran digital berbasis permainan simulasi manajemen waktu dan sastra yang dirancang untuk melatih kemampuan memahami <b>makna tersirat (kiasan) larik puisi</b> secara menyenangkan.
+          </p>
+          <div class="p-4 rounded-2xl bg-pink-50/70 border border-pink-200 space-y-2">
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wider text-[#b83360]">Mata Pelajaran</div>
+              <p class="text-sm font-bold text-[#4a2e1b]">Bahasa Indonesia — Apresiasi Sastra (Puisi)</p>
+            </div>
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wider text-[#b83360]">Sasaran Pengguna</div>
+              <p class="text-sm font-bold text-[#4a2e1b]">Peserta didik jenjang SMP pada mata pelajaran Bahasa Indonesia</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAYAR 7: IDENTITAS SISWA
+    ======================================================================== -->
+    <section id="screen-identity" class="screen-section hidden flex-1 items-center justify-center p-4 sm:p-6">
+      <div class="w-full max-w-xl bg-white/95 rounded-3xl border-2 border-pink-300 shadow-lg p-5 sm:p-7 space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#ff4d88]">Persiapan Barista</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-[#4a2e1b]">Identitas Siswa</h2>
+          </div>
+          <button
+            type="button"
+            onclick="navigateTo('screen-title')"
+            class="px-3.5 py-2 rounded-full bg-pink-50 hover:bg-pink-100 text-[#b83360] font-bold text-xs sm:text-sm border border-pink-200 transition cursor-pointer"
+          >
+            ← Halaman Utama
+          </button>
+        </div>
+
+        <form id="player-form" onsubmit="handlePlayerSubmit(event)" class="space-y-4">
+          <div>
+            <label for="input-player-name" class="block text-sm font-extrabold text-[#5a3721] mb-1.5">
+              Nama Lengkap <span class="text-rose-600">*</span>
+            </label>
+            <input
+              type="text"
+              id="input-player-name"
+              required
+              placeholder="Contoh: Aisyah Putri"
+              class="w-full px-4 py-3 rounded-2xl border-2 border-pink-200 focus:border-[#ff5e93] focus:outline-none bg-pink-50/40 text-[#4a2e1b] font-semibold"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="input-player-grade" class="block text-sm font-extrabold text-[#5a3721] mb-1.5">
+                Kelas <span class="text-rose-600">*</span>
+              </label>
+              <input
+                type="text"
+                id="input-player-grade"
+                required
+                placeholder="Contoh: 7A / 8B / 9C"
+                class="w-full px-4 py-3 rounded-2xl border-2 border-pink-200 focus:border-[#ff5e93] focus:outline-none bg-pink-50/40 text-[#4a2e1b] font-semibold"
+              />
+            </div>
+
+            <div>
+              <label for="input-player-absen" class="block text-sm font-extrabold text-[#5a3721] mb-1.5">
+                Nomor Absen <span class="text-rose-600">*</span>
+              </label>
+              <input
+                type="number"
+                id="input-player-absen"
+                required
+                min="1"
+                max="60"
+                placeholder="Contoh: 12"
+                class="w-full px-4 py-3 rounded-2xl border-2 border-pink-200 focus:border-[#ff5e93] focus:outline-none bg-pink-50/40 text-[#4a2e1b] font-semibold"
+              />
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-pink-50/80 border border-pink-200 text-xs text-[#7c5239] leading-relaxed">
+            Setiap sesi permainan yang selesai akan dicatat sebagai <b>percobaan baru</b> pada riwayat belajarmu tanpa menimpa percobaan sebelumnya.
+          </div>
+
+          <button
+            type="submit"
+            class="btn-pill-pink w-full py-3.5 px-6 rounded-2xl text-white font-extrabold text-base cursor-pointer"
+          >
+            LANJUT KE PERSIAPAN →
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAYAR 8: PERSIAPAN PERMAINAN
+    ======================================================================== -->
+    <section id="screen-prep" class="screen-section hidden flex-1 items-center justify-center p-4 sm:p-6">
+      <div class="w-full max-w-2xl bg-white/95 rounded-3xl border-2 border-pink-300 shadow-lg p-5 sm:p-7 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#ff4d88]">Toko Siap Dibuka</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-[#4a2e1b]">Persiapan Melayani Pelanggan</h2>
+          </div>
+          <button
+            type="button"
+            onclick="navigateTo('screen-identity')"
+            class="px-3.5 py-2 rounded-full bg-pink-50 hover:bg-pink-100 text-[#b83360] font-bold text-xs sm:text-sm border border-pink-200 transition cursor-pointer"
+          >
+            ← Ubah Identitas
+          </button>
+        </div>
+
+        <div id="prep-player-summary" class="p-3.5 rounded-2xl bg-pink-50 border border-pink-200 text-xs sm:text-sm font-extrabold text-[#5a3721]">
+          Siswa • Kelas • Absen
+        </div>
+
+        <div class="p-4 sm:p-5 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-2 text-sm text-[#5c3c24] leading-relaxed">
+          <p>
+            Hari ini pembeli datang membawa <b>satu larik puisi</b> di setiap pesanan! Dengarkan sapaan mereka, catat <b>topping donat</b> yang diminta secara langsung, lalu pahami makna larik puisinya sebelum menghias donat.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-sky-500 text-white flex items-center justify-center font-extrabold text-lg">⏱</div>
+            <div>
+              <div class="text-xs font-bold text-sky-800">Durasi Layanan</div>
+              <div id="prep-duration-text" class="text-base font-extrabold text-sky-950">5 Menit (05:00)</div>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-rose-500 text-white flex items-center justify-center font-extrabold text-lg">❤</div>
+            <div>
+              <div class="text-xs font-bold text-rose-800">Ketahanan Toko</div>
+              <div id="prep-lives-text" class="text-base font-extrabold text-rose-950">3 Nyawa Penjual</div>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onclick="startGame()"
+          class="btn-pill-pink w-full py-4 px-6 rounded-2xl text-white font-extrabold text-base sm:text-lg cursor-pointer"
+        >
+          ▶ MULAI MELAYANI
+        </button>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAYAR 9: GAMEPLAY TOKO DONAT INTERAKTIF
+    ======================================================================== -->
+    <section id="screen-game" class="screen-section hidden flex-1 flex-col justify-between p-3 sm:p-5">
+      <div class="w-full max-w-6xl mx-auto space-y-3">
+        <!-- HUD ATAS -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 bg-white/95 p-3 rounded-2xl border border-pink-200 shadow-xs">
+          <div class="px-3 py-2 rounded-xl bg-sky-50 border border-sky-200">
+            <div class="text-[11px] font-bold text-sky-800">Timer</div>
+            <div id="hud-timer" class="text-base sm:text-lg font-extrabold text-sky-950">05:00</div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200">
+            <div class="text-[11px] font-bold text-rose-800">Nyawa Penjual</div>
+            <div id="hud-lives" class="text-base sm:text-lg font-extrabold text-rose-600">❤️❤️❤️</div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="text-[11px] font-bold text-amber-800">Skor</div>
+            <div id="hud-score" class="text-base sm:text-lg font-extrabold text-amber-950">0</div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-[11px] font-bold text-emerald-800">Terlayani</div>
+            <div id="hud-served" class="text-base sm:text-lg font-extrabold text-emerald-950">0</div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-purple-50 border border-purple-200">
+            <div class="text-[11px] font-bold text-purple-800">Kuis B / S</div>
+            <div id="hud-quiz-stats" class="text-base sm:text-lg font-extrabold text-purple-950">0 / 0</div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-pink-50 border border-pink-200">
+            <div class="text-[11px] font-bold text-[#b83360]">Topping Benar</div>
+            <div id="hud-topping-stats" class="text-base sm:text-lg font-extrabold text-[#4a2e1b]">0</div>
+          </div>
+        </div>
+
+        <!-- AREA TOKO & ANTREAN PELANGGAN -->
+        <div class="relative rounded-3xl bg-gradient-to-b from-[#fff7fa] via-[#ffeef4] to-[#f8d7c0] border-2 border-pink-200 shadow-md p-4 sm:p-5 overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-full bg-white border border-pink-200 text-xs font-extrabold text-[#5a3721]">
+                🍩 Etalase Toko 3D DONATIK
+              </span>
+              <span id="hud-combo-badge" class="hidden px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-xs font-extrabold text-amber-900">
+                🔥 Streak 0x!
+              </span>
+            </div>
+            <button
+              type="button"
+              onclick="confirmQuitGame()"
+              class="px-3 py-1.5 rounded-full bg-white/90 hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold transition cursor-pointer"
+            >
+              Keluar Sesi
+            </button>
+          </div>
+
+          <!-- CANVAS 3D TOKO DONAT (PELANGGAN 3D, ETALASE DONAT & 6 TOPPING BERJEJER) -->
+          <div id="shop-3d-wrapper" class="relative w-full h-[290px] sm:h-[340px] rounded-2xl overflow-hidden border border-pink-200 bg-[#ffeaf1] mb-3 select-none">
+            <canvas id="shop-3d-canvas" class="w-full h-full block cursor-pointer"></canvas>
+            <div class="absolute bottom-2 left-3 z-10 px-2.5 py-1 rounded-full bg-white/90 border border-pink-200 text-[11px] font-bold text-[#6b482e] pointer-events-none">
+              💡 Klik karakter 3D atau mangkuk topping 3D langsung, atau pilih dari bar antrean bawah
+            </div>
+          </div>
+
+          <!-- SLOT ANTREAN PELANGGAN -->
+          <div id="customer-queue-area" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 min-h-[58px]"></div>
+        </div>
+
+        <!-- PANEL INTERAKSI: DIALOG / KUIS / MEJA TOPPING -->
+        <div id="interaction-panel" class="bg-white/95 rounded-3xl border-2 border-pink-200 shadow-md p-4 sm:p-6">
+          <div id="stage-idle" class="text-center py-6 space-y-2">
+            <div class="text-base sm:text-lg font-extrabold text-[#4a2e1b]">✨ Pilih Pelanggan di Antrean!</div>
+            <p class="text-xs sm:text-sm text-[#7a4e32]">
+              Klik salah satu karakter pembeli yang berdiri di depan meja kasir untuk mendengarkan sapaan dan satu larik puisinya.
+            </p>
+          </div>
+
+          <div id="stage-dialog" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="dialog-customer-tag" class="px-3 py-1 rounded-full bg-pink-100 text-[#b83360] text-xs font-extrabold">
+                Pelanggan
+              </span>
+              <span id="dialog-step-indicator" class="text-xs font-bold text-[#8a6552]">Tahap 1 / 3</span>
+            </div>
+            <div class="p-4 rounded-2xl bg-pink-50/80 border border-pink-200 space-y-2">
+              <p id="dialog-text" class="text-sm sm:text-base font-bold text-[#4a2e1b] leading-relaxed"></p>
+              <div id="dialog-poem-card" class="hidden p-3.5 rounded-2xl bg-white border-2 border-amber-200 space-y-1">
+                <div id="dialog-poem-meta" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800"></div>
+                <div id="dialog-poem-line" class="text-sm sm:text-base font-extrabold text-[#4a2e1b] italic"></div>
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button
+                type="button"
+                onclick="advanceDialogStep()"
+                class="btn-pill-pink px-6 py-3 rounded-2xl text-white font-extrabold text-sm cursor-pointer"
+              >
+                LANJUTKAN →
+              </button>
+            </div>
+          </div>
+
+          <div id="stage-quiz" class="hidden space-y-4">
+            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-1">
+              <div id="quiz-poem-meta" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800"></div>
+              <div id="quiz-poem-line" class="text-sm sm:text-base font-extrabold text-[#4a2e1b] italic"></div>
+            </div>
+            <h3 id="quiz-question-text" class="text-base sm:text-lg font-extrabold text-[#4a2e1b]"></h3>
+            <div id="quiz-options-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            <div id="quiz-feedback-box" class="hidden p-3 rounded-2xl text-xs sm:text-sm font-bold"></div>
+          </div>
+
+          <div id="stage-topping" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-[#ff4d88]">Meja Hias Donat</span>
+                <h3 class="text-base sm:text-lg font-extrabold text-[#4a2e1b]">
+                  Pilih Topping Sesuai Permintaan Pelanggan!
+                </h3>
+              </div>
+              <div id="donut-preview-badge" class="px-3.5 py-1.5 rounded-full bg-amber-100 border border-amber-300 text-xs font-extrabold text-amber-950">
+                🍩 Donat Polos Siap Dihias
+              </div>
+            </div>
+            <div id="topping-buttons-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+          </div>
+
+          <div id="stage-farewell" class="hidden space-y-4">
+            <div class="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-amber-800">🪙 Pembayaran Pelanggan</span>
+                <span id="payment-amount-badge" class="px-3 py-1 rounded-full bg-amber-400 text-[#4a2e1b] text-xs font-extrabold shadow-2xs">
+                  +150 Poin Koin
+                </span>
+              </div>
+              <p id="farewell-text" class="text-sm sm:text-base font-bold text-[#4a2e1b]"></p>
+              <div id="payment-breakdown-text" class="text-xs font-semibold text-[#7a4e32]"></div>
+            </div>
+            <div class="flex justify-end">
+              <button
+                type="button"
+                onclick="completeCurrentCustomer()"
+                class="btn-pill-pink px-6 py-3 rounded-2xl text-white font-extrabold text-sm cursor-pointer flex items-center gap-2"
+              >
+                <span>🪙</span>
+                <span>TERIMA PEMBAYARAN &amp; TAMBAH SKOR</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAYAR 10: GAME OVER (NYAWA PENJUAL HABIS)
+    ======================================================================== -->
+    <section id="screen-gameover" class="screen-section hidden flex-1 items-center justify-center p-4 sm:p-6">
+      <div class="w-full max-w-2xl bg-white/95 rounded-3xl border-2 border-rose-200 shadow-lg p-5 sm:p-7 space-y-5">
+        <div class="text-center space-y-1.5">
+          <span class="px-3.5 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-extrabold uppercase tracking-wider">
+            Nyawa Penjual Habis (0)
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-rose-700">GAME OVER</h2>
+          <p class="text-sm text-[#6b482e]">
+            Kesempatan menjawab salah telah habis. Yuk pelajari kembali makna larik puisinya dan coba lagi!
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+          <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200">
+            <div class="text-xs font-bold text-amber-800">Skor Akhir</div>
+            <div id="go-score" class="text-xl font-extrabold text-amber-950">0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-pink-50 border border-pink-200">
+            <div class="text-xs font-bold text-[#b83360]">Nilai (0-100)</div>
+            <div id="go-grade-score" class="text-xl font-extrabold text-[#4a2e1b]">0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs font-bold text-emerald-800">Terlayani</div>
+            <div id="go-served" class="text-xl font-extrabold text-emerald-950">0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200">
+            <div class="text-xs font-bold text-sky-800">Topping Benar</div>
+            <div id="go-toppings" class="text-xl font-extrabold text-sky-950">0</div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-[#7a4e32]">Riwayat Percobaan Tersimpan</div>
+          <div id="gameover-history-list" class="space-y-2 max-h-44 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onclick="startGame()"
+            class="btn-pill-pink py-3.5 px-5 rounded-2xl text-white font-extrabold text-sm cursor-pointer"
+          >
+            ↻ MAIN LAGI
+          </button>
+          <button
+            type="button"
+            onclick="navigateTo('screen-menu')"
+            class="py-3.5 px-5 rounded-2xl bg-pink-50 hover:bg-pink-100 text-[#b83360] border border-pink-200 font-extrabold text-sm transition cursor-pointer"
+          >
+            KEMBALI KE MENU
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAYAR 11: HASIL AKHIR & EVALUASI BELAJAR
+    ======================================================================== -->
+    <section id="screen-result" class="screen-section hidden flex-1 items-center justify-center p-4 sm:p-6">
+      <div class="w-full max-w-3xl bg-white/95 rounded-3xl border-2 border-pink-300 shadow-lg p-5 sm:p-7 space-y-5">
+        <div class="text-center space-y-1">
+          <span class="px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase tracking-wider">
+            Waktu Layanan Selesai
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-[#4a2e1b]">Hasil Akhir &amp; Evaluasi Belajar</h2>
+          <p id="res-player-meta" class="text-xs sm:text-sm font-bold text-[#7a4e32]"></p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+          <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200">
+            <div class="text-xs font-bold text-amber-800">Skor Akhir</div>
+            <div id="res-score" class="text-xl font-extrabold text-amber-950">0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-pink-100/80 border border-pink-300">
+            <div class="text-xs font-bold text-[#b83360]">Nilai (0-100)</div>
+            <div id="res-grade-score" class="text-xl font-extrabold text-[#4a2e1b]">0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs font-bold text-emerald-800">Terlayani</div>
+            <div id="res-served" class="text-xl font-extrabold text-emerald-950">0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-purple-50 border border-purple-200">
+            <div class="text-xs font-bold text-purple-800">Benar / Salah</div>
+            <div id="res-quiz" class="text-xl font-extrabold text-purple-950">0 / 0</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200 col-span-2 sm:col-span-1">
+            <div class="text-xs font-bold text-sky-800">Topping Benar</div>
+            <div id="res-toppings" class="text-xl font-extrabold text-sky-950">0</div>
+          </div>
+        </div>
+
+        <div id="res-evaluation-banner" class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-950"></div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-[#7a4e32]">Larik Puisi yang Perlu Dipelajari Kembali</div>
+          <div id="res-missed-lines" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-[#7a4e32]">Riwayat Percobaan Siswa</div>
+          <div id="result-history-list" class="space-y-2 max-h-40 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onclick="startGame()"
+            class="btn-pill-pink py-3.5 px-5 rounded-2xl text-white font-extrabold text-sm cursor-pointer"
+          >
+            ↻ MAIN LAGI
+          </button>
+          <button
+            type="button"
+            onclick="navigateTo('screen-menu')"
+            class="py-3.5 px-5 rounded-2xl bg-pink-50 hover:bg-pink-100 text-[#b83360] border border-pink-200 font-extrabold text-sm transition cursor-pointer"
+          >
+            KEMBALI KE MENU
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOAST NOTIFIKASI RINGAN -->
+    <div
+      id="toast-box"
+      class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl bg-[#4a2e1b] text-white text-xs sm:text-sm font-bold shadow-lg"
+    ></div>
+  </main>
+
+  <script>
+    /* =========================================================================
+       KONSTANTA & STATE GLOBAL PERMAINAN
+    ========================================================================= */
+    const INITIAL_TIME_SECONDS = 300;
+    const INITIAL_LIVES = 3;
+    const STORAGE_KEY_HISTORY = 'donatik_smp_attempt_history_v1';
+
+    const TOPPINGS = [
+      { name: 'Stroberi', color: '#ff6b9d' },
+      { name: 'Cokelat', color: '#6b3e26' },
+      { name: 'Matcha', color: '#5fa35b' },
+      { name: 'Vanila', color: '#f6e7c1' },
+      { name: 'Blueberry', color: '#5c6bc0' },
+      { name: 'Karamel', color: '#d9822b' }
+    ];
+
+    const CUSTOMER_AVATARS = [
+      { name: 'Raka', role: 'Pembeli Puitis', emoji: '🧑🏻‍🎓', bg: 'from-sky-100 to-blue-100', badge: 'bg-sky-600' },
+      { name: 'Nadia', role: 'Pecinta Sastra', emoji: '👩🏻‍🎓', bg: 'from-pink-100 to-rose-100', badge: 'bg-pink-600' },
+      { name: 'Dimas', role: 'Pelajar SMP', emoji: '👦🏻', bg: 'from-amber-100 to-orange-100', badge: 'bg-amber-600' },
+      { name: 'Salsa', role: 'Penyuka Donat', emoji: '👧🏻', bg: 'from-emerald-100 to-teal-100', badge: 'bg-emerald-600' },
+      { name: 'Bima', role: 'Penggemar Puisi', emoji: '🧒🏻', bg: 'from-purple-100 to-indigo-100', badge: 'bg-purple-600' }
+    ];
+
+    let soundEnabled = true;
+    let currentPlayer = { name: 'Siswa SMP', grade: 'SMP', absen: '1' };
+
+    /* =========================================================================
+       ENGINE 3D TOKO DONAT (THREE.JS): PELANGGAN 3D, ETALASE DONAT & 6 TOPPING
+    ========================================================================= */
+    let shop3D = {
+      initialized: false,
+      scene: null,
+      camera: null,
+      renderer: null,
+      raycaster: null,
+      pointer: null,
+      customerMeshes: [],
+      showcaseDonuts: [],
+      toppingBowls: [],
+      workDonutGlaze: null,
+      coinGroup: null,
+      animFrameId: null
+    };
+
+    const CUSTOMER_3D_STYLES = [
+      { skin: 0xffd5b8, shirt: 0x3b82f6, hair: 0x2d1b12, hat: 0xff6b9d },
+      { skin: 0xf7c5a3, shirt: 0xec4899, hair: 0x4a2c18, hat: 0xfbbf24 },
+      { skin: 0xffe0c8, shirt: 0xf59e0b, hair: 0x1f2937, hat: 0x38bdf8 },
+      { skin: 0xf3be9c, shirt: 0x10b981, hair: 0x3b2314, hat: 0xa855f7 },
+      { skin: 0xffd9be, shirt: 0x8b5cf6, hair: 0x29180f, hat: 0xf43f5e }
+    ];
+
+    function create3DDonut(glazeHex, scale = 1) {
+      const group = new THREE.Group();
+
+      const doughGeo = new THREE.TorusGeometry(0.32, 0.14, 16, 28);
+      const doughMat = new THREE.MeshStandardMaterial({ color: 0xd99b52, roughness: 0.65 });
+      const dough = new THREE.Mesh(doughGeo, doughMat);
+      dough.rotation.x = Math.PI / 2;
+      group.add(dough);
+
+      const glazeGeo = new THREE.TorusGeometry(0.32, 0.145, 16, 28, Math.PI * 2);
+      const glazeMat = new THREE.MeshStandardMaterial({ color: glazeHex, roughness: 0.3, metalness: 0.05 });
+      const glaze = new THREE.Mesh(glazeGeo, glazeMat);
+      glaze.rotation.x = Math.PI / 2;
+      glaze.position.y = 0.03;
+      glaze.scale.set(1.01, 1.01, 0.72);
+      group.add(glaze);
+
+      const sprinkleColors = [0xffffff, 0xfff3b0, 0xa8f0e8, 0xff8fab];
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2;
+        const spGeo = new THREE.BoxGeometry(0.05, 0.02, 0.02);
+        const spMat = new THREE.MeshStandardMaterial({ color: sprinkleColors[i % sprinkleColors.length] });
+        const sp = new THREE.Mesh(spGeo, spMat);
+        sp.position.set(Math.cos(angle) * 0.32, 0.135, Math.sin(angle) * 0.32);
+        sp.rotation.y = angle + 0.5;
+        group.add(sp);
+      }
+
+      group.scale.set(scale, scale, scale);
+      return { group, glazeMat };
+    }
+
+    function create3DCustomerMesh(cust, slotIndex) {
+      const style = CUSTOMER_3D_STYLES[(cust.seq - 1) % CUSTOMER_3D_STYLES.length];
+      const root = new THREE.Group();
+      root.userData = { uid: cust.uid, baseY: 0.35 };
+
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.38, 0.48, 0.95, 20),
+        new THREE.MeshStandardMaterial({ color: style.shirt, roughness: 0.55 })
+      );
+      body.position.y = 0.48;
+      root.add(body);
+
+      const collar = new THREE.Mesh(
+        new THREE.TorusGeometry(0.24, 0.05, 10, 20),
+        new THREE.MeshStandardMaterial({ color: 0xffffff })
+      );
+      collar.rotation.x = Math.PI / 2;
+      collar.position.y = 0.94;
+      root.add(collar);
+
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.42, 24, 24),
+        new THREE.MeshStandardMaterial({ color: style.skin, roughness: 0.5 })
+      );
+      head.position.y = 1.36;
+      root.add(head);
+
+      const hair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.435, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
+        new THREE.MeshStandardMaterial({ color: style.hair, roughness: 0.7 })
+      );
+      hair.position.y = 1.39;
+      hair.rotation.x = -0.18;
+      root.add(hair);
+
+      const hat = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.26, 0.14, 20),
+        new THREE.MeshStandardMaterial({ color: style.hat, roughness: 0.45 })
+      );
+      hat.position.set(0.08, 1.76, -0.02);
+      hat.rotation.z = -0.18;
+      root.add(hat);
+
+      const eyeGeo = new THREE.SphereGeometry(0.055, 12, 12);
+      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18 });
+      const shineGeo = new THREE.SphereGeometry(0.02, 8, 8);
+      const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+      [-0.14, 0.14].forEach((ex) => {
+        const eye = new THREE.Mesh(eyeGeo, eyeMat);
+        eye.position.set(ex, 1.38, 0.38);
+        root.add(eye);
+
+        const shine = new THREE.Mesh(shineGeo, shineMat);
+        shine.position.set(ex + 0.015, 1.4, 0.425);
+        root.add(shine);
+      });
+
+      const blushGeo = new THREE.SphereGeometry(0.055, 10, 10);
+      const blushMat = new THREE.MeshBasicMaterial({ color: 0xff8fab });
+      [-0.23, 0.23].forEach((bx) => {
+        const blush = new THREE.Mesh(blushGeo, blushMat);
+        blush.scale.set(1.2, 0.7, 0.4);
+        blush.position.set(bx, 1.29, 0.36);
+        root.add(blush);
+      });
+
+      const smile = new THREE.Mesh(
+        new THREE.TorusGeometry(0.075, 0.018, 8, 16, Math.PI),
+        new THREE.MeshBasicMaterial({ color: 0x7a3b2e })
+      );
+      smile.rotation.z = Math.PI;
+      smile.position.set(0, 1.28, 0.4);
+      root.add(smile);
+
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xff4d88,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.0
+      });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.52, 0.64, 28), ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.03;
+      root.add(ring);
+      root.userData.ringMat = ringMat;
+
+      // Hitbox tak terlihat agar karakter 3D mudah diklik langsung
+      const hitMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 2.25, 1.15),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitMesh.position.y = 1.05;
+      hitMesh.userData = { uid: cust.uid };
+      root.add(hitMesh);
+
+      const labelCanvas = document.createElement('canvas');
+      labelCanvas.width = 256;
+      labelCanvas.height = 72;
+      const lctx = labelCanvas.getContext('2d');
+      lctx.fillStyle = '#ffffff';
+      lctx.beginPath();
+      lctx.roundRect(18, 10, 220, 50, 25);
+      lctx.fill();
+      lctx.strokeStyle = '#ff6b9d';
+      lctx.lineWidth = 5;
+      lctx.stroke();
+      lctx.fillStyle = '#4a2e1b';
+      lctx.font = 'bold 23px sans-serif';
+      lctx.textAlign = 'center';
+      lctx.fillText(`${cust.avatar.name} • Klik!`, 128, 43);
+
+      const labelTex = new THREE.CanvasTexture(labelCanvas);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex, transparent: true }));
+      sprite.position.set(0, 2.22, 0);
+      sprite.scale.set(1.5, 0.42, 1);
+      root.add(sprite);
+      root.userData.labelCanvas = labelCanvas;
+      root.userData.labelTex = labelTex;
+
+      const slotX = [-2.1, 0, 2.1][slotIndex] ?? 0;
+      root.position.set(slotX, 0.35, -1.65);
+      return root;
+    }
+
+    function initShop3D() {
+      const canvas = document.getElementById('shop-3d-canvas');
+      const wrapper = document.getElementById('shop-3d-wrapper');
+      if (!canvas || !wrapper || typeof THREE === 'undefined') return;
+
+      if (!shop3D.initialized) {
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xffeaf1);
+        scene.fog = new THREE.Fog(0xffeaf1, 9, 18);
+
+        const camera = new THREE.PerspectiveCamera(42, Math.max(1, wrapper.clientWidth) / Math.max(1, wrapper.clientHeight), 0.1, 50);
+        camera.position.set(0, 2.55, 4.35);
+        camera.lookAt(0, 1.05, -0.5);
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(Math.max(1, wrapper.clientWidth), Math.max(1, wrapper.clientHeight));
+
+        scene.add(new THREE.HemisphereLight(0xffffff, 0xf7c59f, 0.95));
+        const dirLight = new THREE.DirectionalLight(0xfff6eb, 0.85);
+        dirLight.position.set(3, 6, 4);
+        scene.add(dirLight);
+
+        const wall = new THREE.Mesh(
+          new THREE.PlaneGeometry(16, 7),
+          new THREE.MeshStandardMaterial({ color: 0xfff5f8, roughness: 0.9 })
+        );
+        wall.position.set(0, 2.6, -4.2);
+        scene.add(wall);
+
+        // Motif garis-garis pastel pada dinding toko agar tidak polos
+        for (let sx = -7.5; sx <= 7.5; sx += 0.9) {
+          const stripeMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.45, 7),
+            new THREE.MeshStandardMaterial({ color: 0xffe0eb, roughness: 0.92 })
+          );
+          stripeMesh.position.set(sx, 2.6, -4.18);
+          scene.add(stripeMesh);
+        }
+
+        // Lis kayu hangat di bagian bawah dinding
+        const wainscot = new THREE.Mesh(
+          new THREE.BoxGeometry(16, 1.45, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0xf4cbb0, roughness: 0.75 })
+        );
+        wainscot.position.set(0, 0.72, -4.14);
+        scene.add(wainscot);
+
+        // Bendera segitiga warna-warni (bunting) menggantung di atas
+        const flagColors = [0xff6b9d, 0xffd166, 0x4ecdc4, 0xa78bfa, 0xff9f43];
+        for (let f = 0; f < 15; f++) {
+          const fx = -5.6 + f * 0.8;
+          const fy = 3.35 - Math.sin((f / 14) * Math.PI) * 0.25;
+          const flag = new THREE.Mesh(
+            new THREE.ConeGeometry(0.22, 0.34, 3),
+            new THREE.MeshStandardMaterial({ color: flagColors[f % flagColors.length], roughness: 0.5 })
+          );
+          flag.rotation.z = Math.PI;
+          flag.position.set(fx, fy, -3.55);
+          scene.add(flag);
+        }
+
+        // Lampu gantung kafe hangat di kiri & kanan atas
+        [-3.1, 3.4].forEach((lx) => {
+          const cord = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.018, 0.018, 0.85, 8),
+            new THREE.MeshStandardMaterial({ color: 0x5c3822 })
+          );
+          cord.position.set(lx, 3.55, -2.5);
+          scene.add(cord);
+
+          const shade = new THREE.Mesh(
+            new THREE.ConeGeometry(0.36, 0.28, 20),
+            new THREE.MeshStandardMaterial({ color: 0xff7aa8, roughness: 0.4 })
+          );
+          shade.position.set(lx, 3.05, -2.5);
+          scene.add(shade);
+
+          const bulb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.11, 12, 12),
+            new THREE.MeshBasicMaterial({ color: 0xfff3b0 })
+          );
+          bulb.position.set(lx, 2.9, -2.5);
+          scene.add(bulb);
+        });
+
+        // Rak dinding kiri berisi kotak donat & toples gula
+        const leftShelf = new THREE.Mesh(
+          new THREE.BoxGeometry(2.1, 0.08, 0.42),
+          new THREE.MeshStandardMaterial({ color: 0xc68a59, roughness: 0.65 })
+        );
+        leftShelf.position.set(-3.1, 2.15, -3.95);
+        scene.add(leftShelf);
+
+        const boxColors = [0xff8fab, 0xffd166, 0x7bdff2];
+        boxColors.forEach((bCol, bIdx) => {
+          const dBox = new THREE.Mesh(
+            new THREE.BoxGeometry(0.5, 0.22, 0.34),
+            new THREE.MeshStandardMaterial({ color: bCol, roughness: 0.5 })
+          );
+          dBox.position.set(-3.65 + bIdx * 0.56, 2.3, -3.92);
+          scene.add(dBox);
+        });
+
+        // Rak dinding kanan berisi hiasan donat & toples warna-warni
+        const rightShelf = new THREE.Mesh(
+          new THREE.BoxGeometry(2.1, 0.08, 0.42),
+          new THREE.MeshStandardMaterial({ color: 0xc68a59, roughness: 0.65 })
+        );
+        rightShelf.position.set(3.35, 2.15, -3.95);
+        scene.add(rightShelf);
+
+        [0xff6b9d, 0x5fa35b, 0x5c6bc0].forEach((jCol, jIdx) => {
+          const jar = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.15, 0.15, 0.34, 16),
+            new THREE.MeshStandardMaterial({ color: jCol, roughness: 0.35 })
+          );
+          jar.position.set(2.8 + jIdx * 0.55, 2.36, -3.92);
+          scene.add(jar);
+
+          const lid = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.165, 0.165, 0.06, 16),
+            new THREE.MeshStandardMaterial({ color: 0xffffff })
+          );
+          lid.position.set(2.8 + jIdx * 0.55, 2.55, -3.92);
+          scene.add(lid);
+        });
+
+        // Poster donat berbingkai di dinding kiri & kanan papan nama
+        [-2.05, 2.65].forEach((px, pIdx) => {
+          const frame = new THREE.Mesh(
+            new THREE.BoxGeometry(0.95, 0.95, 0.06),
+            new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })
+          );
+          frame.position.set(px, 2.55, -4.08);
+          scene.add(frame);
+
+          const posterDonut = create3DDonut(pIdx === 0 ? 0xff6b9d : 0x5fa35b, 0.72);
+          posterDonut.group.rotation.x = Math.PI / 2;
+          posterDonut.group.position.set(px, 2.55, -4.02);
+          scene.add(posterDonut.group);
+        });
+
+        const signCanvas = document.createElement('canvas');
+        signCanvas.width = 640;
+        signCanvas.height = 140;
+        const sctx = signCanvas.getContext('2d');
+        sctx.fillStyle = '#ffffff';
+        sctx.beginPath();
+        sctx.roundRect(14, 14, 612, 112, 42);
+        sctx.fill();
+        sctx.strokeStyle = '#ff6b9d';
+        sctx.lineWidth = 8;
+        sctx.stroke();
+        sctx.font = 'bold 46px sans-serif';
+        sctx.textAlign = 'center';
+        sctx.fillStyle = '#56331c';
+        sctx.fillText('🍩 TOKO DONA', 262, 86);
+        sctx.fillStyle = '#ff4d88';
+        sctx.fillText('TIK', 485, 86);
+
+        const signMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(3.0, 0.66),
+          new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(signCanvas), transparent: true })
+        );
+        signMesh.position.set(0.35, 2.52, -3.6);
+        scene.add(signMesh);
+
+        const floor = new THREE.Mesh(
+          new THREE.PlaneGeometry(16, 12),
+          new THREE.MeshStandardMaterial({ color: 0xf6d8c3, roughness: 0.85 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        scene.add(floor);
+
+        // Meja & Etalase Kaca Donat di kiri
+        const counterBase = new THREE.Mesh(
+          new THREE.BoxGeometry(7.2, 1.05, 1.45),
+          new THREE.MeshStandardMaterial({ color: 0xd29a6c, roughness: 0.65 })
+        );
+        counterBase.position.set(0, 0.52, -0.35);
+        scene.add(counterBase);
+
+        const counterTop = new THREE.Mesh(
+          new THREE.BoxGeometry(7.35, 0.1, 1.55),
+          new THREE.MeshStandardMaterial({ color: 0xfffaf5, roughness: 0.35 })
+        );
+        counterTop.position.set(0, 1.07, -0.35);
+        scene.add(counterTop);
+
+        const caseWidth = 2.85;
+        const caseHeight = 0.88;
+        const caseDepth = 1.15;
+        const glassBox = new THREE.Mesh(
+          new THREE.BoxGeometry(caseWidth, caseHeight, caseDepth),
+          new THREE.MeshPhysicalMaterial({ color: 0xe0f7fa, transparent: true, opacity: 0.32, roughness: 0.1 })
+        );
+        glassBox.position.set(-1.95, 1.56, -0.35);
+        scene.add(glassBox);
+
+        const midShelf = new THREE.Mesh(
+          new THREE.BoxGeometry(caseWidth - 0.12, 0.05, caseDepth - 0.14),
+          new THREE.MeshStandardMaterial({ color: 0xffe4ec, roughness: 0.4 })
+        );
+        midShelf.position.set(-1.95, 1.54, -0.35);
+        scene.add(midShelf);
+
+        const showcaseColors = [0xff6b9d, 0x6b3e26, 0x5fa35b, 0xf6e7c1, 0x5c6bc0, 0xd9822b, 0xff8fab, 0x8d5524];
+        shop3D.showcaseDonuts = [];
+        for (let row = 0; row < 2; row++) {
+          for (let col = 0; col < 4; col++) {
+            const dObj = create3DDonut(showcaseColors[(row * 4 + col) % showcaseColors.length], 0.62);
+            dObj.group.position.set(-2.92 + col * 0.65, row === 0 ? 1.22 : 1.66, -0.35 + (col % 2 === 0 ? -0.12 : 0.12));
+            dObj.group.rotation.x = 0.22;
+            scene.add(dObj.group);
+            shop3D.showcaseDonuts.push(dObj.group);
+          }
+        }
+
+        // Meja Kerja Depan + Jejeran 6 Mangkuk Topping
+        const prepTable = new THREE.Mesh(
+          new THREE.BoxGeometry(6.8, 0.9, 1.45),
+          new THREE.MeshStandardMaterial({ color: 0xc68a59, roughness: 0.6 })
+        );
+        prepTable.position.set(0, 0.45, 1.85);
+        scene.add(prepTable);
+
+        const prepTop = new THREE.Mesh(
+          new THREE.BoxGeometry(6.95, 0.08, 1.55),
+          new THREE.MeshStandardMaterial({ color: 0xfff7fa, roughness: 0.35 })
+        );
+        prepTop.position.set(0, 0.93, 1.85);
+        scene.add(prepTop);
+
+        const workPlate = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.55, 0.45, 0.05, 24),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })
+        );
+        workPlate.position.set(0, 0.99, 2.05);
+        scene.add(workPlate);
+
+        const workDonut = create3DDonut(0xe6b87d, 0.92);
+        workDonut.group.position.set(0, 1.11, 2.05);
+        scene.add(workDonut.group);
+        shop3D.workDonutGlaze = workDonut.glazeMat;
+
+        // Tumpukan koin emas pembayaran pelanggan di meja kasir
+        const coinGroup = new THREE.Group();
+        const coinMat = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.35, roughness: 0.25 });
+        const coinEdgeMat = new THREE.MeshStandardMaterial({ color: 0xe09f1f, metalness: 0.3, roughness: 0.35 });
+        for (let c = 0; c < 4; c++) {
+          const coin = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.24, 0.24, 0.055, 24),
+            [coinEdgeMat, coinMat, coinMat]
+          );
+          coin.position.set((c % 2) * 0.14 - 0.07, 0.03 + c * 0.058, (c > 1 ? 0.1 : -0.05));
+          coinGroup.add(coin);
+        }
+        coinGroup.position.set(0.95, 0.97, 2.05);
+        coinGroup.visible = false;
+        scene.add(coinGroup);
+        shop3D.coinGroup = coinGroup;
+
+        const toppingHexList = [
+          { name: 'Stroberi', hex: 0xff6b9d },
+          { name: 'Cokelat', hex: 0x6b3e26 },
+          { name: 'Matcha', hex: 0x5fa35b },
+          { name: 'Vanila', hex: 0xf6e7c1 },
+          { name: 'Blueberry', hex: 0x5c6bc0 },
+          { name: 'Karamel', hex: 0xd9822b }
+        ];
+
+        shop3D.toppingBowls = [];
+        const xPositions = [-2.55, -1.75, -0.95, 0.95, 1.75, 2.55];
+        toppingHexList.forEach((tp, idx) => {
+          const bowlGroup = new THREE.Group();
+          bowlGroup.userData = { toppingName: tp.name };
+
+          const bowlMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.32, 0.22, 0.22, 20),
+            new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 })
+          );
+          bowlMesh.position.y = 0.11;
+          bowlGroup.add(bowlMesh);
+
+          const creamMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.29, 0.29, 0.06, 20),
+            new THREE.MeshStandardMaterial({ color: tp.hex, roughness: 0.25 })
+          );
+          creamMesh.position.y = 0.21;
+          bowlGroup.add(creamMesh);
+
+          const tCanvas = document.createElement('canvas');
+          tCanvas.width = 160;
+          tCanvas.height = 48;
+          const tctx = tCanvas.getContext('2d');
+          tctx.fillStyle = '#4a2e1b';
+          tctx.beginPath();
+          tctx.roundRect(6, 4, 148, 40, 14);
+          tctx.fill();
+          tctx.fillStyle = '#ffffff';
+          tctx.font = 'bold 20px sans-serif';
+          tctx.textAlign = 'center';
+          tctx.fillText(tp.name, 80, 30);
+
+          const tSprite = new THREE.Sprite(
+            new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(tCanvas), transparent: true })
+          );
+          tSprite.position.set(0, 0.44, 0);
+          tSprite.scale.set(0.82, 0.25, 1);
+          bowlGroup.add(tSprite);
+
+          const bowlHit = new THREE.Mesh(
+            new THREE.BoxGeometry(0.76, 0.72, 0.76),
+            new THREE.MeshBasicMaterial({ visible: false })
+          );
+          bowlHit.position.y = 0.28;
+          bowlHit.userData = { toppingName: tp.name };
+          bowlGroup.add(bowlHit);
+
+          bowlGroup.position.set(xPositions[idx], 0.97, 1.62);
+          scene.add(bowlGroup);
+          shop3D.toppingBowls.push(bowlGroup);
+        });
+
+        shop3D.scene = scene;
+        shop3D.camera = camera;
+        shop3D.renderer = renderer;
+        shop3D.raycaster = new THREE.Raycaster();
+        shop3D.pointer = new THREE.Vector2();
+        shop3D.initialized = true;
+
+        const handleCanvasPick = (clientX, clientY) => {
+          if (!gameState.running || !shop3D.initialized) return;
+          const rect = canvas.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+
+          shop3D.pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+          shop3D.pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+          shop3D.raycaster.setFromCamera(shop3D.pointer, shop3D.camera);
+
+          const custHits = shop3D.raycaster.intersectObjects(shop3D.customerMeshes, true);
+          if (custHits.length > 0) {
+            let obj = custHits[0].object;
+            while (obj && !obj.userData?.uid) obj = obj.parent;
+            if (obj?.userData?.uid) {
+              selectCustomer(obj.userData.uid);
+              return;
+            }
+          }
+
+          if (!document.getElementById('stage-topping').classList.contains('hidden')) {
+            const bowlHits = shop3D.raycaster.intersectObjects(shop3D.toppingBowls, true);
+            if (bowlHits.length > 0) {
+              let bObj = bowlHits[0].object;
+              while (bObj && !bObj.userData?.toppingName) bObj = bObj.parent;
+              if (bObj?.userData?.toppingName) {
+                selectDonutTopping(bObj.userData.toppingName);
+              }
+            }
+          }
+        };
+
+        canvas.addEventListener('pointerdown', (ev) => {
+          handleCanvasPick(ev.clientX, ev.clientY);
+        });
+
+        window.addEventListener('resize', () => {
+          if (!shop3D.initialized || !wrapper) return;
+          const w = wrapper.clientWidth;
+          const h = wrapper.clientHeight;
+          if (w > 0 && h > 0) {
+            shop3D.camera.aspect = w / h;
+            shop3D.camera.updateProjectionMatrix();
+            shop3D.renderer.setSize(w, h);
+          }
+        });
+      }
+
+      const w = wrapper.clientWidth;
+      const h = wrapper.clientHeight;
+      if (w > 0 && h > 0) {
+        shop3D.camera.aspect = w / h;
+        shop3D.camera.updateProjectionMatrix();
+        shop3D.renderer.setSize(w, h);
+      }
+
+      if (!shop3D.animFrameId) {
+        const animateShop3D = (timeMs) => {
+          shop3D.animFrameId = requestAnimationFrame(animateShop3D);
+          const t = (timeMs || 0) * 0.0025;
+
+          shop3D.customerMeshes.forEach((mesh, idx) => {
+            const isSelected = gameState.activeCustomer && gameState.activeCustomer.uid === mesh.userData.uid;
+            mesh.position.y = mesh.userData.baseY + Math.sin(t * 1.6 + idx) * (isSelected ? 0.09 : 0.04);
+            mesh.rotation.y = Math.sin(t * 0.9 + idx) * 0.12;
+            if (mesh.userData.ringMat) {
+              mesh.userData.ringMat.opacity = isSelected ? 0.9 : 0.25;
+            }
+          });
+
+          shop3D.showcaseDonuts.forEach((dMesh, idx) => {
+            dMesh.rotation.y = t * 0.6 + idx * 0.4;
+          });
+
+          if (shop3D.coinGroup && shop3D.coinGroup.visible) {
+            shop3D.coinGroup.rotation.y = t * 1.4;
+            shop3D.coinGroup.position.y = 1.0 + Math.abs(Math.sin(t * 2.2)) * 0.08;
+          }
+
+          if (shop3D.renderer && shop3D.scene && shop3D.camera) {
+            shop3D.renderer.render(shop3D.scene, shop3D.camera);
+          }
+        };
+        shop3D.animFrameId = requestAnimationFrame(animateShop3D);
+      }
+    }
+
+    function sync3DCustomers() {
+      if (!shop3D.initialized || !shop3D.scene) return;
+      shop3D.customerMeshes.forEach((m) => shop3D.scene.remove(m));
+      shop3D.customerMeshes = [];
+
+      gameState.queue.forEach((cust, idx) => {
+        const mesh = create3DCustomerMesh(cust, idx);
+        const isActive = gameState.activeCustomer && gameState.activeCustomer.uid === cust.uid;
+
+        const lctx = mesh.userData.labelCanvas.getContext('2d');
+        lctx.clearRect(0, 0, 256, 72);
+        lctx.fillStyle = isActive ? '#ff4d88' : '#ffffff';
+        lctx.beginPath();
+        lctx.roundRect(18, 10, 220, 50, 25);
+        lctx.fill();
+        lctx.strokeStyle = '#ff6b9d';
+        lctx.lineWidth = 5;
+        lctx.stroke();
+        lctx.fillStyle = isActive ? '#ffffff' : '#4a2e1b';
+        lctx.font = 'bold 23px sans-serif';
+        lctx.textAlign = 'center';
+        lctx.fillText(isActive ? `${cust.avatar.name} • Aktif` : `${cust.avatar.name} • Klik!`, 128, 43);
+        mesh.userData.labelTex.needsUpdate = true;
+
+        shop3D.scene.add(mesh);
+        shop3D.customerMeshes.push(mesh);
+      });
+    }
+
+    function set3DWorkDonutTopping(toppingName) {
+      if (!shop3D.workDonutGlaze) return;
+      const colorMap = {
+        Polos: 0xe6b87d,
+        Stroberi: 0xff6b9d,
+        Cokelat: 0x6b3e26,
+        Matcha: 0x5fa35b,
+        Vanila: 0xf6e7c1,
+        Blueberry: 0x5c6bc0,
+        Karamel: 0xd9822b
+      };
+      shop3D.workDonutGlaze.color.setHex(colorMap[toppingName] ?? 0xe6b87d);
+    }
+
+    let gameState = {
+      running: false,
+      timeLeft: INITIAL_TIME_SECONDS,
+      lives: INITIAL_LIVES,
+      score: 0,
+      servedCount: 0,
+      correctCount: 0,
+      wrongCount: 0,
+      toppingCorrectCount: 0,
+      streak: 0,
+      timerInterval: null,
+      spawnInterval: null,
+      queue: [],
+      activeCustomer: null,
+      dialogStep: 0,
+      selectedTopping: null,
+      pendingPayment: 0,
+      questionPool: [],
+      missedLines: [],
+      nextCustomerSeq: 1
+    };
+
+    /* =========================================================================
+       DATA LARIK PER PELANGGAN, DIALOG & SOAL (SEMUA PUISI SMP)
+    ========================================================================= */
+    const POETRY_ITEMS = [
+      {
+        id: 'smp-l1',
+        poemTitle: 'Aku Ingin',
+        poet: 'Sapardi Djoko Damono',
+        line: 'Aku ingin mencintaimu dengan sederhana',
+        meaning: 'Rasa sayang atau kepedulian yang tulus dan apa adanya, tanpa perlu kata-kata pamer atau berlebihan.',
+        topping: 'Stroberi',
+        dialogs: [
+          'Halo Kak Barista! Aku mau pesan donat dengan topping Stroberi yang manis ya!',
+          'Eits, sebelum itu aku punya satu larik puisi buatmu tebak maknanya!'
+        ],
+        question: 'Menurutmu, apa arti “mencintaimu dengan sederhana” pada larik puisi ini?',
+        options: [
+          'Menunjukkan rasa sayang yang tulus dan apa adanya tanpa perlu kata berlebihan',
+          'Membakar kayu kering sampai menjadi abu di halaman rumah',
+          'Menghindari berbicara sama sekali dengan orang yang disayangi',
+          'Memberikan hadiah yang paling mahal setiap hari'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l2',
+        poemTitle: 'Aku Ingin',
+        poet: 'Sapardi Djoko Damono',
+        line: 'Dengan kata yang tak sempat diucapkan kayu kepada api yang menjadikannya abu',
+        meaning: 'Perasaan dalam yang tidak sempat terucap sebelum keadaan berubah seluruhnya.',
+        topping: 'Cokelat',
+        dialogs: [
+          'Hai Kak! Hari ini aku pengin banget donat topping Cokelat!',
+          'Coba tebak makna satu larik puitis ini sebelum aku ambil donatnya:'
+        ],
+        question: 'Apa maksud kiasan “kayu kepada api yang menjadikannya abu” pada larik tersebut?',
+        options: [
+          'Sesuatu yang luluh atau berubah wujud sebelum sempat menyampaikan pesan terakhir',
+          'Kayu bakar yang sengaja disimpan agar tidak terkena api',
+          'Api kecil yang padam karena disiram air satu ember',
+          'Abu sisa pembakaran yang dikumpulkan di dalam toples'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l3',
+        poemTitle: 'Aku Ingin',
+        poet: 'Sapardi Djoko Damono',
+        line: 'Dengan isyarat yang tak sempat disampaikan awan kepada hujan yang menjadikannya tiada',
+        meaning: 'Kasih sayang atau perubahan yang datang secara alami tanpa sempat memberi tanda dulu.',
+        topping: 'Vanila',
+        dialogs: [
+          'Permisi Kak! Tolong siapkan donat topping Vanila yang lembut ya.',
+          'Aku bawa satu larik dari “Aku Ingin” nih buat dijawab!'
+        ],
+        question: 'Apa makna larik “isyarat yang tak sempat disampaikan awan kepada hujan”?',
+        options: [
+          'Tanda atau rasa yang hadir diam-diam hingga berubah menjadi wujud nyata',
+          'Awan putih yang menghilang karena tertiup angin kencang',
+          'Hujan deras yang turun disertai petir di siang hari',
+          'Langit cerah tanpa awan sama sekali sepanjang hari'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l4',
+        poemTitle: 'Sajak Kecil tentang Cinta',
+        poet: 'Sapardi Djoko Damono',
+        line: 'Mencintai angin harus menjadi siut',
+        meaning: 'Menyayangi sesuatu berarti ikut merasakan dan menyatu dengan sifat alaminya.',
+        topping: 'Matcha',
+        dialogs: [
+          'Halo Kak! Donat topping Matcha satu porsi dong!',
+          'Dengarkan larik singkatku ini dulu ya sebelum donatnya dihias:'
+        ],
+        question: 'Apa makna kata “siut” pada larik “Mencintai angin harus menjadi siut”?',
+        options: [
+          'Menyatu dan ikut merasakan gerak serta suara alami dari hal yang disayangi',
+          'Berteriak keras memanggil teman di lapangan terbuka',
+          'Meniup peluit wasit saat pertandingan olahraga dimulai',
+          'Menutup jendela kamar rapat-rapat saat udara panas'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l5',
+        poemTitle: 'Sajak Kecil tentang Cinta',
+        poet: 'Sapardi Djoko Damono',
+        line: 'Mencintai air harus menjadi ricik',
+        meaning: 'Rasa sayang yang mengalir lembut dan selaras dengan sifat air yang tenang.',
+        topping: 'Blueberry',
+        dialogs: [
+          'Hai Kak! Aku mau donat topping Blueberry ya, kelihatannya seger banget!',
+          'Nih, satu larik buatmu: “Mencintai air harus menjadi ricik”.'
+        ],
+        question: 'Apa arti “menjadi ricik” pada larik puisi tersebut?',
+        options: [
+          'Mengalir lembut dan menyatu dengan sifat alami air yang jernih',
+          'Mengeringkan genangan air di halaman dengan kain lap',
+          'Menampung air hujan di ember agar tidak meluap',
+          'Mengaduk minuman manis di dalam gelas bening'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l6',
+        poemTitle: 'Sajak Kecil tentang Cinta',
+        poet: 'Sapardi Djoko Damono',
+        line: 'Mencintai gunung harus menjadi terjal',
+        meaning: 'Menyayangi sesuatu berarti siap menerima sifat kokoh dan tantangannya.',
+        topping: 'Karamel',
+        dialogs: [
+          'Permisi Kak! Aku pesan donat topping Karamel ya!',
+          'Sebelum dibungkus, jawab dulu makna larik punyaku ini:'
+        ],
+        question: 'Apa makna dari “Mencintai gunung harus menjadi terjal”?',
+        options: [
+          'Mencintai sesuatu berarti siap menerima tantangan dan keteguhannya',
+          'Mendaki gunung curam tanpa membawa perbekalan apa pun',
+          'Meratakan tanah perbukitan agar menjadi lapangan datar',
+          'Menghindari jalan menanjak karena kaki terasa pegal'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l7',
+        poemTitle: 'Sajak Kecil tentang Cinta',
+        poet: 'Sapardi Djoko Damono',
+        line: 'Mencintai api harus menjadi jilat',
+        meaning: 'Semangat atau rasa sayang yang menyala dan berani menghadapi panasnya keadaan.',
+        topping: 'Stroberi',
+        dialogs: [
+          'Halo Kak! Aku pengin donat topping Stroberi nih!',
+          'Coba tebak makna satu larik dari “Sajak Kecil tentang Cinta” ini:'
+        ],
+        question: 'Apa arti kiasan “menjadi jilat” pada larik “Mencintai api harus menjadi jilat”?',
+        options: [
+          'Menjadi bagian dari energi yang menyala dan penuh semangat',
+          'Menjilati es krim di siang hari yang terik',
+          'Memadamkan api unggun menggunakan pasir basah',
+          'Menyalakan kompor gas untuk memasak air'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l8',
+        poemTitle: 'Sajak Kecil tentang Cinta',
+        poet: 'Sapardi Djoko Damono',
+        line: 'Mencintai cakrawala harus menebas jarak',
+        meaning: 'Berusaha melewati jarak atau batasan demi meraih pandangan dan tujuan yang luas.',
+        topping: 'Cokelat',
+        dialogs: [
+          'Hai Kak! Buatkan aku donat topping Cokelat yang lezat ya!',
+          'Ini satu larik khusus buat menguji kepekaanmu:'
+        ],
+        question: 'Apa maksud ungkapan “menebas jarak” dalam larik puisi tersebut?',
+        options: [
+          'Berusaha mengatasi jarak atau perbedaan demi meraih kedekatan dan tujuan',
+          'Memotong ranting pohon di pinggir jalan menggunakan parang',
+          'Berlari mengelilingi halaman sekolah sebanyak tiga kali',
+          'Mengukur panjang meja kelas memakai penggaris kayu'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l9',
+        poemTitle: 'Sajak Kecil tentang Cinta',
+        poet: 'Sapardi Djoko Damono',
+        line: 'Mencintaimu harus menjadi aku',
+        meaning: 'Rasa sayang yang mendalam membuat seseorang mampu memahami dan merasakan sudut pandang orang lain.',
+        topping: 'Vanila',
+        dialogs: [
+          'Permisi Kak! Aku mau pesan donat topping Vanila ya!',
+          'Dengarkan satu larik penutup ini dulu ya Kak:'
+        ],
+        question: 'Apa arti larik “Mencintaimu harus menjadi aku”?',
+        options: [
+          'Berusaha memahami perasaan dan sudut pandang orang yang disayangi secara mendalam',
+          'Mengganti nama panggilan sendiri menjadi nama orang lain',
+          'Meniru gaya berpakaian teman sebangku setiap hari',
+          'Berbicara di depan cermin sambil melambaikan tangan'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l10',
+        poemTitle: 'Karangan Bunga',
+        poet: 'Taufiq Ismail',
+        line: 'Tiga anak kecil dalam langkah malu-malu',
+        meaning: 'Anak-anak berjalan pelan dengan rasa canggung dan sopan.',
+        topping: 'Matcha',
+        dialogs: [
+          'Halo Kak! Aku pesan donat topping Matcha ya!',
+          'Larik yang kubawa hari ini ada di puisi “Karangan Bunga”:'
+        ],
+        question: 'Bagaimana gambaran sikap tokoh pada larik “Tiga anak kecil dalam langkah malu-malu”?',
+        options: [
+          'Berjalan pelan dengan rasa canggung dan penuh sopan santun',
+          'Melompat-lompat riang sambil bernyanyi di sepanjang jalan',
+          'Berlari kencang karena takut terlambat masuk kelas',
+          'Duduk santai di kursi taman sambil membaca komik'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l11',
+        poemTitle: 'Karangan Bunga',
+        poet: 'Taufiq Ismail',
+        line: 'Pita hitam pada karangan bunga',
+        meaning: 'Tanda belasungkawa atau rasa ikut berduka cita atas meninggalnya seseorang.',
+        topping: 'Blueberry',
+        dialogs: [
+          'Hai Kak! Tolong siapkan donat topping Blueberry ya!',
+          'Coba jawab arti satu larik dari “Karangan Bunga” ini:'
+        ],
+        question: 'Apa makna “Pita hitam pada karangan bunga” dalam puisi tersebut?',
+        options: [
+          'Simbol rasa ikut berduka cita atau belasungkawa',
+          'Hiasan pesta ulang tahun agar terlihat meriah',
+          'Tanda pemenang lomba menghias kelas',
+          'Label harga khusus pada paket hadiah'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l12',
+        poemTitle: 'Teratai',
+        poet: 'Sanusi Pane',
+        line: 'Tersembunyi kembang indah permai, tidak terlihat orang yang lalu',
+        meaning: 'Keindahan atau kebaikan yang tetap ada meski tidak disadari orang yang lewat.',
+        topping: 'Matcha',
+        dialogs: [
+          'Halo Kak! Aku mau pesan donat topping Matcha ya!',
+          'Aku bawa satu larik dari puisi “Teratai” buatmu tebak!'
+        ],
+        question: 'Apa makna larik “Tersembunyi kembang indah permai, tidak terlihat orang yang lalu”?',
+        options: [
+          'Kebaikan atau keindahan yang tetap bernilai meski tidak disadari orang yang lewat',
+          'Bunga yang layu karena lupa disiram selama berminggu-minggu',
+          'Halaman rumah yang gelap karena lampunya mati',
+          'Orang yang berjalan cepat sambil melihat jam tangan'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l13',
+        poemTitle: 'Teratai',
+        poet: 'Sanusi Pane',
+        line: 'Biarpun ia diabaikan orang, seroja kembang gemilang mulia',
+        meaning: 'Kebaikan dan kemuliaan tetap tinggi nilainya meskipun tidak mendapat perhatian atau pujian.',
+        topping: 'Vanila',
+        dialogs: [
+          'Permisi Kak! Buatkan aku donat topping Vanila dong!',
+          'Dengarkan satu larik penuh makna dari “Teratai” ini:'
+        ],
+        question: 'Pesan apa yang terkandung pada larik “Biarpun ia diabaikan orang, seroja kembang gemilang mulia”?',
+        options: [
+          'Nilai kebaikan dan kemuliaan tidak berkurang meski tidak dipuji orang lain',
+          'Bunga seroja hanya mau mekar jika dipuji setiap pagi',
+          'Orang yang tidak dipuji akan berhenti berbuat baik selamanya',
+          'Daun teratai akan layu jika terkena sinar matahari'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l14',
+        poemTitle: 'Teratai',
+        poet: 'Sanusi Pane',
+        line: 'Engkau pun turut menjaga Zaman',
+        meaning: 'Perbuatan baik dan karya yang tulus ikut menjaga keberlangsungan kehidupan bersama.',
+        topping: 'Cokelat',
+        dialogs: [
+          'Hai Kak! Aku pengin donat topping Cokelat nih!',
+          'Coba tebak maksud dari satu larik penutup “Teratai” ini:'
+        ],
+        question: 'Apa arti dari larik “Engkau pun turut menjaga Zaman”?',
+        options: [
+          'Perbuatan baik yang tulus ikut memberi pengaruh positif bagi kehidupan bersama',
+          'Penjaga taman harus mengawasi jam dinding setiap jam',
+          'Kalender dinding harus diganti setiap awal bulan',
+          'Bunga teratai dapat menghentikan jalannya waktu'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l15',
+        poemTitle: 'Doa',
+        poet: 'Chairil Anwar',
+        line: 'Dalam termangu aku masih menyebut namaMu',
+        meaning: 'Saat diam merenung, seseorang tetap mengingat dan berdoa kepada Tuhan.',
+        topping: 'Blueberry',
+        dialogs: [
+          'Halo Kak! Aku pesan donat topping Blueberry yang manis ya!',
+          'Simak satu larik dari puisi “Doa” ini sebelum aku bayar:'
+        ],
+        question: 'Apa makna kata “termangu” pada larik “Dalam termangu aku masih menyebut namaMu”?',
+        options: [
+          'Diam tertegun atau merenung sambil tetap mengingat dan berdoa kepada Tuhan',
+          'Berlari kencang sambil berteriak di tengah keramaian',
+          'Tertidur pulas di sofa ruang tamu saat siang hari',
+          'Bercanda bersama teman-teman di kantin sekolah'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l16',
+        poemTitle: 'Doa',
+        poet: 'Chairil Anwar',
+        line: 'Tinggal kerdip lilin di kelam sunyi',
+        meaning: 'Harapan atau keyakinan kecil yang tetap bertahan di tengah suasana gelap dan sunyi.',
+        topping: 'Karamel',
+        dialogs: [
+          'Permisi Kak! Tolong siapkan donat topping Karamel ya!',
+          'Nih, satu larik puitis dari “Doa” buat dijawab:'
+        ],
+        question: 'Apa makna kiasan “Tinggal kerdip lilin di kelam sunyi”?',
+        options: [
+          'Harapan atau cahaya keyakinan kecil yang tetap ada di saat sulit dan sepi',
+          'Lilin kecil yang dinyalakan saat mati lampu di rumah',
+          'Malam hari yang gelap karena tidak ada lampu jalan',
+          'Cahaya senter yang redup karena baterainya habis'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l17',
+        poemTitle: 'Doa',
+        poet: 'Chairil Anwar',
+        line: 'Di pintumu aku mengetuk, aku tidak bisa berpaling',
+        meaning: 'Datang memohon pertolongan dengan sungguh-sungguh dan penuh keteguhan hati.',
+        topping: 'Stroberi',
+        dialogs: [
+          'Hai Kak! Aku mau donat topping Stroberi ya!',
+          'Coba tebak makna satu larik dari “Doa” ini:'
+        ],
+        question: 'Apa arti ungkapan “Di pintumu aku mengetuk, aku tidak bisa berpaling”?',
+        options: [
+          'Memohon dengan sungguh-sungguh dan tetap teguh berharap pada pertolongan Tuhan',
+          'Mengetuk pintu rumah tetangga karena ingin bertamu',
+          'Berdiri di depan pintu kelas karena lupa membawa kunci',
+          'Menoleh ke kanan dan ke kiri saat menyeberang jalan'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l18',
+        poemTitle: 'Tuhan, Kita Begitu Dekat',
+        poet: 'Abdul Hadi W.M',
+        line: 'Tuhan, kita begitu dekat sebagai api dengan panas',
+        meaning: 'Hubungan yang sangat lekat dan menyatu seperti api yang selalu bersama panasnya.',
+        topping: 'Matcha',
+        dialogs: [
+          'Halo Kak! Buatkan aku donat topping Matcha ya!',
+          'Aku bawa satu larik dari “Tuhan, Kita Begitu Dekat” nih:'
+        ],
+        question: 'Mengapa kedekatan digambarkan “sebagai api dengan panas” pada larik tersebut?',
+        options: [
+          'Untuk menunjukkan kedekatan yang sangat erat dan tidak terpisahkan',
+          'Untuk menjelaskan cara menyalakan api menggunakan korek',
+          'Untuk membandingkan suhu udara panas dan udara dingin',
+          'Untuk menunjukkan bahwa api selalu berbahaya bagi benda'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l19',
+        poemTitle: 'Tuhan, Kita Begitu Dekat',
+        poet: 'Abdul Hadi W.M',
+        line: 'Tuhan, kita begitu dekat seperti kain dengan kapas',
+        meaning: 'Kedekatan yang lekat dan menyatu seperti bahan kain yang berasal dari kapas.',
+        topping: 'Vanila',
+        dialogs: [
+          'Permisi Kak! Aku pesan donat topping Vanila ya!',
+          'Jawab dulu makna satu larik ini ya Kak:'
+        ],
+        question: 'Apa maksud perbandingan “seperti kain dengan kapas” pada larik puisi tersebut?',
+        options: [
+          'Menggambarkan kedekatan yang menyatu dan saling berkaitan erat',
+          'Menjelaskan proses menenun kain di pabrik tekstil',
+          'Membedakan warna kain putih dengan kapas mentah',
+          'Menunjukkan bahwa kain mudah sobek jika ditarik'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l20',
+        poemTitle: 'Tuhan, Kita Begitu Dekat',
+        poet: 'Abdul Hadi W.M',
+        line: 'Kini aku nyala pada lampu padammu',
+        meaning: 'Menjadi cahaya semangat atau kebaikan yang menerangi saat keadaan sedang gelap atau padam.',
+        topping: 'Cokelat',
+        dialogs: [
+          'Hai Kak! Aku mau donat topping Cokelat yang enak!',
+          'Dengarkan satu larik penutup ini dulu ya:'
+        ],
+        question: 'Apa makna larik “Kini aku nyala pada lampu padammu”?',
+        options: [
+          'Menjadi cahaya semangat atau kebaikan saat keadaan sedang gelap',
+          'Menyalakan lampu belajar di kamar saat malam hari',
+          'Mengganti bohlam lampu yang putus di ruang tamu',
+          'Mematikan sakelar lampu sebelum tidur malam'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l21',
+        poemTitle: 'Hujan Bulan Juni',
+        poet: 'Sapardi Djoko Damono',
+        line: 'tak ada yang lebih tabah dari hujan bulan Juni',
+        meaning: 'Ketabahan yang luar biasa dalam menghadapi keadaan atau waktu yang tidak biasa.',
+        topping: 'Stroberi',
+        dialogs: [
+          'Halo Kak! Aku pesan donat topping Stroberi ya!',
+          'Aku bawa satu larik terkenal dari “Hujan Bulan Juni” nih!'
+        ],
+        question: 'Apa makna sifat “tabah” pada larik “tak ada yang lebih tabah dari hujan bulan Juni”?',
+        options: [
+          'Kesabaran dan keteguhan hati dalam menghadapi keadaan yang tidak biasa',
+          'Turunnya hujan deras yang menyebabkan banjir di jalan',
+          'Cuaca panas terik yang berlangsung sepanjang hari',
+          'Angin kencang yang menerbangkan dedaunan kering'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l22',
+        poemTitle: 'Hujan Bulan Juni',
+        poet: 'Sapardi Djoko Damono',
+        line: 'dirahasiakannya rintik rindunya kepada pohon berbunga itu',
+        meaning: 'Menyimpan rasa rindu dengan sabar dan diam-diam tanpa menuntut balasan.',
+        topping: 'Vanila',
+        dialogs: [
+          'Permisi Kak! Tolong buatkan donat topping Vanila ya!',
+          'Coba tebak arti satu larik dari “Hujan Bulan Juni” ini:'
+        ],
+        question: 'Apa arti kiasan “dirahasiakannya rintik rindunya” pada larik tersebut?',
+        options: [
+          'Menyimpan rasa rindu dengan sabar dan diam-diam tanpa banyak kata',
+          'Menyembunyikan tetesan air hujan di dalam botol',
+          'Melarang bunga bermekaran pada musim hujan',
+          'Mencatat jumlah rintik hujan di buku tulis'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l23',
+        poemTitle: 'Hujan Bulan Juni',
+        poet: 'Sapardi Djoko Damono',
+        line: 'dihapusnya jejak-jejak kakinya yang ragu-ragu di jalan itu',
+        meaning: 'Melepaskan keraguan atau kebimbangan agar bisa melangkah dengan mantap.',
+        topping: 'Matcha',
+        dialogs: [
+          'Hai Kak! Aku mau donat topping Matcha ya!',
+          'Nih, satu larik dari “Hujan Bulan Juni” buatmu tebak!'
+        ],
+        question: 'Apa makna dari “dihapusnya jejak-jejak kakinya yang ragu-ragu di jalan itu”?',
+        options: [
+          'Menghilangkan rasa bimbang dan melangkah dengan lebih yakin',
+          'Menyapu tanah basah di jalan menggunakan sapu lidi',
+          'Menghapus bekas tapak sepatu di lantai teras',
+          'Berjalan mundur agar tidak terlihat orang lain'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l24',
+        poemTitle: 'Hujan Bulan Juni',
+        poet: 'Sapardi Djoko Damono',
+        line: 'dibiarkannya yang tak terucapkan diserap akar pohon bunga itu',
+        meaning: 'Kebaikan atau perasaan yang tidak terucap tetap memberi manfaat nyata bagi kehidupan.',
+        topping: 'Blueberry',
+        dialogs: [
+          'Halo Kak! Aku pesan donat topping Blueberry dong!',
+          'Simak satu larik arif dari “Hujan Bulan Juni” ini:'
+        ],
+        question: 'Apa maksud dari “dibiarkannya yang tak terucapkan diserap akar pohon bunga itu”?',
+        options: [
+          'Perasaan atau kebaikan yang tidak terucap tetap memberi manfaat nyata',
+          'Akar pohon menyerap suara manusia dari dalam tanah',
+          'Bunga tidak boleh tumbuh subur saat turun hujan',
+          'Air hujan menggenangi akar tanaman sampai busuk'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l25',
+        poemTitle: 'Aku',
+        poet: 'Chairil Anwar',
+        line: 'Tak perlu sedu sedan itu',
+        meaning: 'Tidak perlu bersedih atau menangis tersedu-sedu secara berlebihan.',
+        topping: 'Cokelat',
+        dialogs: [
+          'Permisi Kak! Buatkan aku donat topping Cokelat ya!',
+          'Aku bawa satu larik tegas dari puisi “Aku” nih:'
+        ],
+        question: 'Apa arti ungkapan “Tak perlu sedu sedan itu” pada larik puisi tersebut?',
+        options: [
+          'Tidak perlu bersedih atau menangis tersedu-sedu secara berlebihan',
+          'Tidak perlu menyanyikan lagu sedih saat acara',
+          'Tidak perlu mengucapkan salam ketika bertemu teman',
+          'Tidak perlu membawa payung saat cuaca mendung'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l26',
+        poemTitle: 'Aku',
+        poet: 'Chairil Anwar',
+        line: 'Aku ini binatang jalang dari kumpulannya terbuang',
+        meaning: 'Sosok yang berjiwa bebas, mandiri, dan berani memilih jalannya sendiri.',
+        topping: 'Karamel',
+        dialogs: [
+          'Hai Kak! Aku pengin donat topping Karamel nih!',
+          'Coba tebak makna satu larik ikonik dari “Aku” ini:'
+        ],
+        question: 'Apa makna kiasan dari “Aku ini binatang jalang” dalam puisi “Aku”?',
+        options: [
+          'Sosok yang berjiwa bebas, mandiri, dan berani menempuh jalannya sendiri',
+          'Hewan liar yang tinggal di hutan dan tidak bisa jinak',
+          'Orang yang suka membuat keributan di jalan raya',
+          'Pemburu yang selalu membawa senapan ke mana-mana'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l27',
+        poemTitle: 'Aku',
+        poet: 'Chairil Anwar',
+        line: 'Aku mau hidup seribu tahun lagi',
+        meaning: 'Keinginan agar semangat juang dan karya terus hidup serta dikenang lama.',
+        topping: 'Stroberi',
+        dialogs: [
+          'Halo Kak! Aku mau pesan donat topping Stroberi ya!',
+          'Jawab dulu makna satu larik terkenal ini ya Kak:'
+        ],
+        question: 'Apa maksud dari “Aku mau hidup seribu tahun lagi” pada puisi “Aku”?',
+        options: [
+          'Keinginan agar semangat juang dan karya terus hidup serta dikenang lama',
+          'Keinginan fisik untuk hidup secara alami selama seribu tahun',
+          'Keinginan untuk menunda pekerjaan sampai tahun depan',
+          'Harapan agar jarum jam bergerak sangat lambat'
+        ],
+        correctIndex: 0
+      },
+      {
+        id: 'smp-l28',
+        poemTitle: 'Penerimaan',
+        poet: 'Chairil Anwar',
+        line: 'Kutahu kau bukan yang dulu lagi bak kembang sari sudah terbagi',
+        meaning: 'Menyadari bahwa seseorang telah berubah dan mengalami perjalanan hidup sebelumnya.',
+        topping: 'Vanila',
+        dialogs: [
+          'Permisi Kak! Tolong siapkan donat topping Vanila ya!',
+          'Aku bawa satu larik dari puisi “Penerimaan” buatmu tebak!'
+        ],
+        question: 'Apa makna dari “Kutahu kau bukan yang dulu lagi bak kembang sari sudah terbagi”?',
+        options: [
+          'Menyadari bahwa seseorang telah berubah dan memiliki pengalaman hidup sebelumnya',
+          'Bunga yang kelopaknya terpotong gunting di dalam pot',
+          'Seseorang yang lupa jalan pulang ke rumahnya',
+          'Kue yang dibagi rata kepada semua tamu'
+        ],
+        correctIndex: 0
+      }
+    ];
+
+    /* =========================================================================
+       KUMPULAN LENGKAP 9 PUISI SMP UNTUK HALAMAN MATERI PUISI
+    ========================================================================= */
+    const SMP_POEMS_MATERIAL = [
+      {
+        title: 'Aku Ingin',
+        poet: 'Sapardi Djoko Damono',
+        stanzas: [
+          [
+            'Aku ingin mencintaimu',
+            'Dengan sederhana',
+            'Dengan kata yang tak sempat',
+            'Diucapkan kayu kepada api',
+            'Yang menjadikannya abu..'
+          ],
+          [
+            'Aku ingin mencintaimu',
+            'Dengan sederhana',
+            'Dengan isyarat yang tak sempat',
+            'Disampaikan awan kepada hujan',
+            'Yang menjadikannya tiada'
+          ]
+        ],
+        guide: 'Puisi ini menggambarkan kasih sayang yang tulus, tenang, dan tidak berlebihan, seperti perasaan yang hadir alami tanpa perlu banyak kata.'
+      },
+      {
+        title: 'Sajak Kecil tentang Cinta',
+        poet: 'Sapardi Djoko Damono',
+        stanzas: [
+          [
+            'Mencintai angin harus menjadi siut',
+            'Mencintai air harus menjadi ricik',
+            'Mencintai gunung harus menjadi terjal',
+            'Mencintai api harus menjadi jilat',
+            'Mencintai cakrawala harus menebas jarak',
+            'Mencintaimu harus menjadi aku'
+          ]
+        ],
+        guide: 'Setiap larik membandingkan rasa cinta dengan sifat alami suatu hal—artinya mencintai berarti menyatu dan memahami karakter hal tersebut.'
+      },
+      {
+        title: 'Karangan Bunga',
+        poet: 'Taufiq Ismail',
+        stanzas: [
+          [
+            'Tiga anak kecil',
+            'Dalam langkah malu-malu',
+            'Datang ke Salemba',
+            'Sore itu',
+            'Ini dari kami bertiga',
+            'Pita hitam pada karangan bunga',
+            'Sebab kami ikut berduka',
+            'Bagi kakak yang ditembak mati',
+            'Siang tadi.'
+          ]
+        ],
+        guide: 'Puisi ini melukiskan suasana duka yang menyentuh melalui kehadiran anak-anak yang membawa karangan bunga berpita hitam sebagai tanda belasungkawa.'
+      },
+      {
+        title: 'Teratai',
+        poet: 'Sanusi Pane',
+        stanzas: [
+          [
+            'Dalam kebun di tanah airku',
+            'Tumbuh sekuntum bunga teratai:',
+            'Tersembunyi kembang indah permai,',
+            'Tidak terlihat orang yang lalu.'
+          ],
+          [
+            'Akarnya tumbuh di hati dunia,',
+            'Daun berseri Laksmi mengarang:',
+            'Biarpun ia diabaikan orang,',
+            'Seroja kembang gemilang mulia.'
+          ],
+          [
+            'Teruslah, o Teratai Bahagia,',
+            'Berseri di kebun Indonesia,',
+            'Biar sedikit penjaga taman.'
+          ],
+          [
+            'Biarpun engkau tidak dilihat,',
+            'Biarpun engkau tidak diminat,',
+            'Engkau pun turut menjaga Zaman.'
+          ]
+        ],
+        guide: 'Bunga teratai menjadi lambang kebaikan dan keteguhan yang tetap indah serta bermanfaat meski tidak selalu dipuji atau diperhatikan orang.'
+      },
+      {
+        title: 'Doa',
+        poet: 'Chairil Anwar',
+        stanzas: [
+          [
+            'Tuhanku Dalam termangu',
+            'Aku masih menyebut namaMu',
+            'Biar susah sungguh',
+            'Mengingat Kau penuh seluruh',
+            'CayaMu panas suci',
+            'Tinggal kerdip lilin di kelam sunyi'
+          ],
+          [
+            'Tuhanku',
+            'Aku hilang bentuk',
+            'Remuk'
+          ],
+          [
+            'Tuhanku',
+            'Aku mengembara di negeri asing'
+          ],
+          [
+            'Tuhanku',
+            'Di pintumu aku mengetuk',
+            'Aku tidak bisa berpaling'
+          ]
+        ],
+        guide: 'Puisi ini menggambarkan kejujuran dan keteguhan seseorang yang tetap mengingat serta memohon kepada Tuhan di tengah kegelisahan dan kesunyian.'
+      },
+      {
+        title: 'Tuhan, Kita Begitu Dekat',
+        poet: 'Abdul Hadi W.M',
+        stanzas: [
+          [
+            'Tuhan, kita begitu dekat',
+            'Sebagai api dengan panas',
+            'Aku panas dalam apimu'
+          ],
+          [
+            'Tuhan, kita begitu dekat',
+            'Seperti kain dengan kapas',
+            'Aku kapas dalam kainmu'
+          ],
+          [
+            'Tuhan, kita begitu dekat',
+            'Seperti angin dengan arahnya',
+            'Kita begitu dekat',
+            'Dalam gelap',
+            'Kini aku nyala',
+            'Pada lampu padammu'
+          ]
+        ],
+        guide: 'Melalui perbandingan benda sehari-hari (api–panas, kain–kapas, angin–arahnya), puisi ini menunjukkan kedekatan batin dan semangat menerangi keadaan.'
+      },
+      {
+        title: 'Hujan Bulan Juni',
+        poet: 'Sapardi Djoko Damono',
+        stanzas: [
+          [
+            'tak ada yang lebih tabah',
+            'dari hujan bulan Juni',
+            'dirahasiakannya rintik rindunya',
+            'kepada pohon berbunga itu'
+          ],
+          [
+            'tak ada yang lebih bijak',
+            'dari hujan bulan Juni',
+            'dihapusnya jejak-jejak kakinya',
+            'yang ragu-ragu di jalan itu'
+          ],
+          [
+            'tak ada yang lebih arif',
+            'dari hujan bulan Juni',
+            'dibiarkannya yang tak terucapkan',
+            'diserap akar pohon bunga itu'
+          ]
+        ],
+        guide: 'Puisi ini menonjolkan sikap tabah, bijak, dan arif—menyimpan rasa secara mendalam, melepaskan keraguan, serta memberi manfaat diam-diam.'
+      },
+      {
+        title: 'Aku',
+        poet: 'Chairil Anwar',
+        stanzas: [
+          [
+            'Kalau sampai waktuku',
+            '‘Ku mau tak seorang‘,kan merayu',
+            'Tidak juga kau'
+          ],
+          [
+            'Tak perlu sedu sedan itu'
+          ],
+          [
+            'Aku ini binatang jalang',
+            'Dari kumpulannya terbuang'
+          ],
+          [
+            'Biar peluru menembus kulitku',
+            'Aku tetap meradang menerjang'
+          ],
+          [
+            'Luka dan bisa kubawa berlari',
+            'Berlari',
+            'Hingga hilang pedih peri'
+          ],
+          [
+            'Dan aku akan lebih tidak perduli',
+            'Aku mau hidup seribu tahun lagi.'
+          ]
+        ],
+        guide: 'Puisi ini menyuarakan semangat bebas, pantang menyerah, dan keinginan agar nilai perjuangan serta karya terus hidup dikenang.'
+      },
+      {
+        title: 'Penerimaan',
+        poet: 'Chairil Anwar',
+        stanzas: [
+          [
+            'Kalau kau mau kuterima kau kembali',
+            'Dengan sepenuh hati'
+          ],
+          [
+            'Aku masih tetap sendiri'
+          ],
+          [
+            'Kutahu kau bukan yang dulu lagi',
+            'Bak kembang sari sudah terbagi'
+          ],
+          [
+            'Jangan tunduk! Tentang aku dengan berani'
+          ],
+          [
+            'Kalau kau mau kuterima kembali',
+            'Untukku sendiri tapi',
+            'Sedang dengan cermin aku enggan berbagi.'
+          ]
+        ],
+        guide: 'Puisi ini menggambarkan sikap menerima keadaan dengan jujur dan berani menghadapi kenyataan tanpa berpura-pura.'
+      }
+    ];
+
+    /* =========================================================================
+       UTILITAS UMUM & NAVIGASI LAYAR
+    ========================================================================= */
+
+    /**
+     * Menghindari injeksi karakter HTML pada teks dinamis.
+     * @param {string} str
+     * @returns {string}
+     */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Menampilkan notifikasi toast singkat tanpa memakai alert().
+     * @param {string} message
+     */
+    function showToast(message) {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      box.textContent = message;
+      box.classList.remove('hidden');
+      clearTimeout(box._toastTimer);
+      box._toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2800);
+    }
+
+    /**
+     * Memainkan efek suara sederhana menggunakan Web Audio API.
+     * @param {string} type
+     */
+    function playPopSound(type) {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        if (type === 'coin') {
+          // Efek suara koin emas & mesin kasir "cling-cling!" saat pelanggan membayar
+          const notes = [
+            { freq: 987.77, start: 0, dur: 0.14, peak: 0.15 },      // B5
+            { freq: 1318.51, start: 0.08, dur: 0.34, peak: 0.18 },  // E6
+            { freq: 2637.02, start: 0.08, dur: 0.25, peak: 0.06 }   // Overton kilau logam
+          ];
+          notes.forEach((n) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(n.freq, now + n.start);
+            gain.gain.setValueAtTime(0.001, now + n.start);
+            gain.gain.linearRampToValueAtTime(n.peak, now + n.start + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + n.start + n.dur);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + n.start);
+            osc.stop(now + n.start + n.dur + 0.02);
+          });
+          return;
+        }
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (type === 'correct') {
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.14);
+        } else if (type === 'wrong') {
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.2);
+        } else {
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(560, now + 0.08);
+        }
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.start(now);
+        osc.stop(now + 0.23);
+      } catch (err) {
+        // Abaikan jika browser membatasi audio otomatis
+      }
+    }
+
+    /**
+     * Mengubah status efek suara.
+     */
+    function toggleSoundSetting() {
+      soundEnabled = !soundEnabled;
+      updateSoundUI();
+      playPopSound('click');
+    }
+
+    /**
+     * Memperbarui label tombol pengaturan suara.
+     */
+    function updateSoundUI() {
+      const btn = document.getElementById('btn-toggle-sound');
+      if (btn) {
+        btn.textContent = soundEnabled ? 'Aktif' : 'Nonaktif';
+      }
+    }
+
+    /**
+     * Berpindah antarlayar aplikasi.
+     * @param {string} targetId
+     */
+    function navigateTo(targetId) {
+      playPopSound('click');
+      const sections = document.querySelectorAll('.screen-section');
+      sections.forEach((sec) => {
+        if (sec.id === targetId) {
+          sec.classList.remove('hidden');
+          sec.classList.add('flex');
+        } else {
+          sec.classList.add('hidden');
+          sec.classList.remove('flex');
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* =========================================================================
+       HALAMAN MATERI PUISI (SEMUA MATERI SMP)
+    ========================================================================= */
+
+    /**
+     * Merender seluruh materi puisi SMP beserta makna keseluruhan puisinya saja.
+     */
+    function renderMaterialList() {
+      const container = document.getElementById('material-content-area');
+      if (!container) return;
+
+      container.innerHTML = SMP_POEMS_MATERIAL.map((poem, idx) => {
+        const stanzasHtml = poem.stanzas
+          .map(
+            (stanza) => `
+              <p class="text-sm text-[#4a2e1b] font-semibold leading-relaxed mb-3 last:mb-0">
+                ${stanza.map((ln) => escapeHtml(ln)).join('<br>')}
+              </p>
+            `
+          )
+          .join('');
+
+        return `
+          <div class="p-4 sm:p-5 rounded-2xl bg-white border border-pink-200 shadow-2xs space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-extrabold text-[#ff4d88] uppercase tracking-wider">Puisi #${idx + 1} • SMP</span>
+                <h4 class="text-base sm:text-lg font-extrabold text-[#4a2e1b]">${escapeHtml(poem.title)}</h4>
+              </div>
+              <span class="text-xs font-bold px-3 py-1 rounded-full bg-pink-50 text-[#8a583b] border border-pink-200">
+                ${escapeHtml(poem.poet)}
+              </span>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-pink-50/50 border border-pink-100">
+              ${stanzasHtml}
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs sm:text-sm text-emerald-950 leading-relaxed">
+              <b>Makna Keseluruhan Puisi:</b> ${escapeHtml(poem.guide)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       IDENTITAS SISWA & PERSIAPAN PERMAINAN
+    ========================================================================= */
+
+    /**
+     * Memvalidasi identitas siswa dan membuka layar Persiapan Permainan.
+     * @param {Event} event
+     */
+    function handlePlayerSubmit(event) {
+      event.preventDefault();
+      playPopSound('click');
+
+      const nameInput = document.getElementById('input-player-name');
+      const gradeInput = document.getElementById('input-player-grade');
+      const absenInput = document.getElementById('input-player-absen');
+
+      const nameVal = (nameInput.value || '').trim();
+      const gradeVal = (gradeInput.value || '').trim();
+      const absenVal = (absenInput.value || '').trim();
+
+      if (!nameVal) {
+        showToast('Mohon isi Nama Lengkap terlebih dahulu.');
+        nameInput.focus();
+        return;
+      }
+      if (!gradeVal) {
+        showToast('Mohon isi Kelas terlebih dahulu.');
+        gradeInput.focus();
+        return;
+      }
+      if (!absenVal || Number(absenVal) < 1) {
+        showToast('Mohon isi Nomor Absen berupa angka minimal 1.');
+        absenInput.focus();
+        return;
+      }
+
+      currentPlayer = {
+        name: nameVal,
+        grade: gradeVal,
+        absen: String(Number(absenVal))
+      };
+
+      showPrepScreen();
+    }
+
+    /**
+     * Menampilkan layar Persiapan Permainan sebelum timer dimulai.
+     */
+    function showPrepScreen() {
+      document.getElementById('prep-player-summary').textContent =
+        `${currentPlayer.name} • Kelas ${currentPlayer.grade} • Absen ${currentPlayer.absen}`;
+      document.getElementById('prep-duration-text').textContent = `${Math.floor(INITIAL_TIME_SECONDS / 60)} Menit (05:00)`;
+      document.getElementById('prep-lives-text').textContent = `${INITIAL_LIVES} Nyawa Penjual`;
+      navigateTo('screen-prep');
+    }
+
+    /**
+     * Mengambil daftar larik puisi SMP yang diacak untuk sesi berjalan.
+     * @returns {Array}
+     */
+    function buildSessionQuestionPool() {
+      const pool = [...POETRY_ITEMS];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool;
+    }
+
+    /* =========================================================================
+       LOGIKA INTI GAMEPLAY: TIMER, ANTREAN, DIALOG, KUIS, TOPPING
+    ========================================================================= */
+
+    /**
+     * Memulai sesi permainan baru dan menyalakan timer utama.
+     */
+    function startGame() {
+      stopAllTimers();
+
+      gameState = {
+        running: true,
+        timeLeft: INITIAL_TIME_SECONDS,
+        lives: INITIAL_LIVES,
+        score: 0,
+        servedCount: 0,
+        correctCount: 0,
+        wrongCount: 0,
+        toppingCorrectCount: 0,
+        streak: 0,
+        timerInterval: null,
+        spawnInterval: null,
+        queue: [],
+        activeCustomer: null,
+        dialogStep: 0,
+        selectedTopping: null,
+        questionPool: buildSessionQuestionPool(),
+        missedLines: [],
+        nextCustomerSeq: 1
+      };
+
+      navigateTo('screen-game');
+      requestAnimationFrame(() => {
+        initShop3D();
+        set3DWorkDonutTopping('Polos');
+        if (shop3D.coinGroup) shop3D.coinGroup.visible = false;
+        renderCustomerQueue();
+      });
+      setInteractionStage('idle');
+      spawnCustomer();
+      spawnCustomer();
+      updateHUD();
+      renderCustomerQueue();
+
+      gameState.timerInterval = setInterval(() => {
+        if (!gameState.running) return;
+        gameState.timeLeft -= 1;
+        updateHUD();
+        if (gameState.timeLeft <= 0) {
+          finishGameSession('Selesai');
+        }
+      }, 1000);
+
+      gameState.spawnInterval = setInterval(() => {
+        if (!gameState.running) return;
+        if (gameState.queue.length < 3) {
+          spawnCustomer();
+          renderCustomerQueue();
+        }
+      }, 4500);
+    }
+
+    /**
+     * Menghentikan seluruh interval aktif saat sesi berakhir.
+     */
+    function stopAllTimers() {
+      if (gameState.timerInterval) {
+        clearInterval(gameState.timerInterval);
+        gameState.timerInterval = null;
+      }
+      if (gameState.spawnInterval) {
+        clearInterval(gameState.spawnInterval);
+        gameState.spawnInterval = null;
+      }
+    }
+
+    /**
+     * Keluar dari sesi berjalan kembali ke menu utama.
+     */
+    function confirmQuitGame() {
+      stopAllTimers();
+      gameState.running = false;
+      navigateTo('screen-menu');
+    }
+
+    /**
+     * Menambahkan pelanggan baru ke antrean dengan 1 larik puisi unik.
+     */
+    function spawnCustomer() {
+      if (gameState.queue.length >= 3) return;
+      if (gameState.questionPool.length === 0) {
+        gameState.questionPool = buildSessionQuestionPool();
+      }
+      const poetryItem = gameState.questionPool.pop();
+      const seqNum = gameState.nextCustomerSeq++;
+      const avatar = CUSTOMER_AVATARS[(seqNum - 1) % CUSTOMER_AVATARS.length];
+
+      gameState.queue.push({
+        uid: `cust-${seqNum}`,
+        seq: seqNum,
+        avatar,
+        poetryItem
+      });
+    }
+
+    /**
+     * Memperbarui seluruh indikator HUD atas.
+     */
+    function updateHUD() {
+      const mins = String(Math.floor(Math.max(0, gameState.timeLeft) / 60)).padStart(2, '0');
+      const secs = String(Math.max(0, gameState.timeLeft) % 60).padStart(2, '0');
+
+      const timerEl = document.getElementById('hud-timer');
+      const livesEl = document.getElementById('hud-lives');
+      const scoreEl = document.getElementById('hud-score');
+      const servedEl = document.getElementById('hud-served');
+      const quizStatsEl = document.getElementById('hud-quiz-stats');
+      const toppingStatsEl = document.getElementById('hud-topping-stats');
+      const comboBadge = document.getElementById('hud-combo-badge');
+
+      if (timerEl) timerEl.textContent = `${mins}:${secs}`;
+      if (livesEl) {
+        livesEl.textContent = gameState.lives > 0 ? '❤️'.repeat(gameState.lives) : '💔';
+      }
+      if (scoreEl) scoreEl.textContent = String(gameState.score);
+      if (servedEl) servedEl.textContent = String(gameState.servedCount);
+      if (quizStatsEl) quizStatsEl.textContent = `${gameState.correctCount} / ${gameState.wrongCount}`;
+      if (toppingStatsEl) toppingStatsEl.textContent = String(gameState.toppingCorrectCount);
+
+      if (comboBadge) {
+        if (gameState.streak >= 2) {
+          comboBadge.classList.remove('hidden');
+          comboBadge.textContent = `🔥 Streak ${gameState.streak}x!`;
+        } else {
+          comboBadge.classList.add('hidden');
+        }
+      }
+    }
+
+    /**
+     * Merender antrean pelanggan di depan etalase toko.
+     */
+    function renderCustomerQueue() {
+      sync3DCustomers();
+      const area = document.getElementById('customer-queue-area');
+      if (!area) return;
+
+      if (gameState.queue.length === 0) {
+        area.innerHTML = `
+          <div class="col-span-full text-center py-2 text-xs font-bold text-[#7a4e32]">
+            Menunggu pelanggan berikutnya masuk ke toko...
+          </div>
+        `;
+        return;
+      }
+
+      area.innerHTML = gameState.queue.map((cust) => {
+        const isActive = gameState.activeCustomer && gameState.activeCustomer.uid === cust.uid;
+        return `
+          <button
+            type="button"
+            onclick="selectCustomer('${cust.uid}')"
+            class="text-left px-3 py-2 rounded-2xl bg-gradient-to-r ${cust.avatar.bg} border-2 ${isActive ? 'border-[#ff4d88] ring-2 ring-pink-200' : 'border-white hover:border-pink-300'} shadow-2xs transition cursor-pointer flex items-center justify-between gap-2"
+          >
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-lg shrink-0">${cust.avatar.emoji}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-[#4a2e1b] truncate">${escapeHtml(cust.avatar.name)}</div>
+                <div class="text-[10px] font-bold text-[#6b482e] truncate">“${escapeHtml(cust.poetryItem.poemTitle)}”</div>
+              </div>
+            </div>
+            <span class="shrink-0 px-2 py-0.5 rounded-full ${isActive ? 'bg-[#ff4d88] text-white' : 'bg-white text-[#b83360]'} text-[10px] font-extrabold">
+              ${isActive ? 'Dilayani' : 'Layani'}
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Mengatur tampilan panel tahap interaksi aktif.
+     * @param {string} stage
+     */
+    function setInteractionStage(stage) {
+      const stages = ['idle', 'dialog', 'quiz', 'topping', 'farewell'];
+      stages.forEach((s) => {
+        const el = document.getElementById(`stage-${s}`);
+        if (!el) return;
+        if (s === stage) {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+    }
+
+    /**
+     * Memilih pelanggan di antrean untuk mulai dilayani.
+     * @param {string} uid
+     */
+    function selectCustomer(uid) {
+      if (!gameState.running) return;
+      const found = gameState.queue.find((c) => c.uid === uid);
+      if (!found) return;
+
+      playPopSound('click');
+      gameState.activeCustomer = found;
+      gameState.dialogStep = 0;
+      gameState.selectedTopping = null;
+      gameState.pendingPayment = 0;
+      set3DWorkDonutTopping('Polos');
+      if (shop3D.coinGroup) shop3D.coinGroup.visible = false;
+
+      renderCustomerQueue();
+      renderDialogStage();
+    }
+
+    /**
+     * Menampilkan dialog pelanggan per tahap sebelum masuk ke kuis makna larik.
+     */
+    function renderDialogStage() {
+      const cust = gameState.activeCustomer;
+      if (!cust) return;
+
+      setInteractionStage('dialog');
+      document.getElementById('dialog-customer-tag').textContent = `${cust.avatar.name} • ${cust.avatar.role}`;
+
+      const item = cust.poetryItem;
+      const totalSteps = item.dialogs.length + 1;
+      document.getElementById('dialog-step-indicator').textContent = `Tahap ${gameState.dialogStep + 1} / ${totalSteps}`;
+
+      const dialogTextEl = document.getElementById('dialog-text');
+      const poemCardEl = document.getElementById('dialog-poem-card');
+
+      if (gameState.dialogStep < item.dialogs.length) {
+        dialogTextEl.textContent = item.dialogs[gameState.dialogStep];
+        poemCardEl.classList.add('hidden');
+      } else {
+        dialogTextEl.textContent = 'Ini larik puisi pesananku hari ini. Apa makna dari larik berikut?';
+        document.getElementById('dialog-poem-meta').textContent = `Puisi “${item.poemTitle}” — ${item.poet}`;
+        document.getElementById('dialog-poem-line').textContent = `“${item.line}”`;
+        poemCardEl.classList.remove('hidden');
+      }
+    }
+
+    /**
+     * Melanjutkan dialog ke tahap berikutnya atau membuka kuis.
+     */
+    function advanceDialogStep() {
+      const cust = gameState.activeCustomer;
+      if (!cust) return;
+      playPopSound('click');
+
+      if (gameState.dialogStep < cust.poetryItem.dialogs.length) {
+        gameState.dialogStep += 1;
+        renderDialogStage();
+      } else {
+        renderQuizStage();
+      }
+    }
+
+    /**
+     * Menampilkan kuis 4 pilihan makna larik puisi.
+     */
+    function renderQuizStage() {
+      const cust = gameState.activeCustomer;
+      if (!cust) return;
+
+      setInteractionStage('quiz');
+      const item = cust.poetryItem;
+
+      document.getElementById('quiz-poem-meta').textContent = `Puisi “${item.poemTitle}” — ${item.poet}`;
+      document.getElementById('quiz-poem-line').textContent = `“${item.line}”`;
+      document.getElementById('quiz-question-text').textContent = item.question;
+
+      const feedbackBox = document.getElementById('quiz-feedback-box');
+      feedbackBox.classList.add('hidden');
+
+      const indexedOptions = item.options.map((text, idx) => ({
+        text,
+        isCorrect: idx === item.correctIndex
+      }));
+
+      for (let i = indexedOptions.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [indexedOptions[i], indexedOptions[j]] = [indexedOptions[j], indexedOptions[i]];
+      }
+
+      const letters = ['A', 'B', 'C', 'D'];
+      const optionsContainer = document.getElementById('quiz-options-container');
+      optionsContainer.innerHTML = indexedOptions.map((opt, idx) => `
+        <button
+          type="button"
+          onclick="handleQuizAnswer(${opt.isCorrect})"
+          class="text-left p-3.5 rounded-2xl bg-pink-50/70 hover:bg-pink-100 border-2 border-pink-200 hover:border-[#ff5e93] text-xs sm:text-sm font-bold text-[#4a2e1b] transition cursor-pointer flex items-start gap-2.5"
+        >
+          <span class="w-6 h-6 shrink-0 rounded-full bg-white border border-pink-300 text-[#b83360] font-extrabold text-xs flex items-center justify-center">
+            ${letters[idx]}
+          </span>
+          <span>${escapeHtml(opt.text)}</span>
+        </button>
+      `).join('');
+    }
+
+    /**
+     * Memproses jawaban kuis siswa.
+     * @param {boolean} isCorrect
+     */
+    function handleQuizAnswer(isCorrect) {
+      if (!gameState.running || !gameState.activeCustomer) return;
+      const item = gameState.activeCustomer.poetryItem;
+      const feedbackBox = document.getElementById('quiz-feedback-box');
+
+      if (isCorrect) {
+        playPopSound('correct');
+        gameState.correctCount += 1;
+        gameState.streak += 1;
+        const quizEarn = 100 + (gameState.streak >= 2 ? 20 : 0);
+        gameState.pendingPayment += quizEarn;
+        updateHUD();
+
+        feedbackBox.className = 'p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm font-bold text-emerald-950';
+        feedbackBox.textContent = `Tepat sekali! Maknanya: ${item.meaning} (+${quizEarn} koin siap dibayar pelanggan setelah donat dihias!)`;
+        feedbackBox.classList.remove('hidden');
+
+        setTimeout(() => {
+          if (gameState.running && gameState.activeCustomer) {
+            renderToppingStage();
+          }
+        }, 900);
+      } else {
+        playPopSound('wrong');
+        gameState.wrongCount += 1;
+        gameState.streak = 0;
+        gameState.lives -= 1;
+
+        if (!gameState.missedLines.some((m) => m.id === item.id)) {
+          gameState.missedLines.push(item);
+        }
+
+        updateHUD();
+
+        if (gameState.lives <= 0) {
+          finishGameSession('Game Over');
+          return;
+        }
+
+        feedbackBox.className = 'p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs sm:text-sm font-bold text-rose-900';
+        feedbackBox.textContent = 'Kurang tepat! Nyawa penjual berkurang 1. Coba pahami kembali larik puisinya!';
+        feedbackBox.classList.remove('hidden');
+      }
+    }
+
+    /**
+     * Menampilkan meja pemilihan 6 topping visual donat.
+     */
+    function renderToppingStage() {
+      setInteractionStage('topping');
+      set3DWorkDonutTopping('Polos');
+      document.getElementById('donut-preview-badge').textContent = '🍩 Donat Polos Siap Dihias (Klik di 3D atau Tombol Bawah)';
+
+      const grid = document.getElementById('topping-buttons-grid');
+      grid.innerHTML = TOPPINGS.map((tp) => `
+        <button
+          type="button"
+          onclick="selectDonutTopping('${tp.name}')"
+          class="p-3.5 rounded-2xl bg-pink-50/60 hover:bg-pink-100 border-2 border-pink-200 hover:border-[#ff5e93] flex flex-col items-center gap-2 transition cursor-pointer"
+        >
+          <span
+            class="w-11 h-11 rounded-full border-4 border-amber-200 shadow-xs flex items-center justify-center"
+            style="background-color: ${tp.color};"
+          >
+            <span class="w-3.5 h-3.5 rounded-full bg-white"></span>
+          </span>
+          <span class="text-xs sm:text-sm font-extrabold text-[#4a2e1b]">${tp.name}</span>
+        </button>
+      `).join('');
+    }
+
+    /**
+     * Memilih topping donat dan menampilkan respons pelanggan.
+     * @param {string} toppingName
+     */
+    function selectDonutTopping(toppingName) {
+      if (!gameState.running || !gameState.activeCustomer) return;
+      const item = gameState.activeCustomer.poetryItem;
+      const isMatch = toppingName.toLowerCase() === item.topping.toLowerCase();
+
+      if (isMatch) {
+        playPopSound('correct');
+        gameState.selectedTopping = toppingName;
+        gameState.toppingCorrectCount += 1;
+        const toppingEarn = 50;
+        gameState.pendingPayment += toppingEarn;
+        const totalPay = gameState.pendingPayment;
+        set3DWorkDonutTopping(toppingName);
+        if (shop3D.coinGroup) shop3D.coinGroup.visible = true;
+        updateHUD();
+
+        document.getElementById('donut-preview-badge').textContent = `🍩 Donat Topping ${toppingName} Siap!`;
+        setInteractionStage('farewell');
+        document.getElementById('payment-amount-badge').textContent = `+${totalPay} Poin Koin`;
+        document.getElementById('farewell-text').textContent =
+          `“Wah, donat topping ${toppingName}-nya pas banget dengan pesananku! Ini uang pembayarannya sebesar ${totalPay} poin ya Kak Barista!”`;
+        document.getElementById('payment-breakdown-text').textContent =
+          `Rincian bayaran pelanggan: Pemahaman Larik Puisi (+${totalPay - toppingEarn}) + Topping ${toppingName} (+${toppingEarn}) = +${totalPay} Skor!`;
+      } else {
+        playPopSound('wrong');
+        showToast(`Hmm, pelanggan tadi meminta topping ${item.topping}. Coba pilih lagi ya!`);
+      }
+    }
+
+    /**
+     * Menyelesaikan layanan pelanggan aktif, menerima pembayaran ke skor, dan mengeluarkannya dari antrean.
+     */
+    function completeCurrentCustomer() {
+      if (!gameState.running || !gameState.activeCustomer) return;
+      playPopSound('coin');
+
+      const paidAmount = gameState.pendingPayment || 150;
+      gameState.score += paidAmount;
+      gameState.pendingPayment = 0;
+
+      const finishedUid = gameState.activeCustomer.uid;
+      gameState.queue = gameState.queue.filter((c) => c.uid !== finishedUid);
+      gameState.activeCustomer = null;
+      gameState.servedCount += 1;
+      set3DWorkDonutTopping('Polos');
+      if (shop3D.coinGroup) shop3D.coinGroup.visible = false;
+
+      showToast(`🪙 Pembayaran +${paidAmount} diterima! Skor bertambah menjadi ${gameState.score}.`);
+
+      if (gameState.queue.length === 0) {
+        spawnCustomer();
+      }
+
+      updateHUD();
+      renderCustomerQueue();
+      setInteractionStage('idle');
+    }
+
+    /* =========================================================================
+       AKHIR SESI (GAME OVER / HASIL AKHIR) & RIWAYAT PERCOBAAN
+    ========================================================================= */
+
+    /**
+     * Mengakhiri sesi permainan dan menyimpan rekap percobaan siswa.
+     * @param {string} statusLabel
+     */
+    function finishGameSession(statusLabel) {
+      stopAllTimers();
+      gameState.running = false;
+
+      const totalAttempts = gameState.correctCount + gameState.wrongCount;
+      const accuracy = totalAttempts > 0 ? Math.round((gameState.correctCount / totalAttempts) * 100) : 0;
+      const targetScore = Math.max(450, (gameState.servedCount + 1) * 150);
+      const rawGrade = Math.min(100, Math.round((gameState.score / targetScore) * 60 + accuracy * 0.4));
+      const gradeScore = gameState.score === 0 ? 0 : Math.max(10, rawGrade);
+
+      saveAttemptRecord({
+        name: currentPlayer.name,
+        grade: currentPlayer.grade,
+        absen: currentPlayer.absen,
+        score: gameState.score,
+        gradeScore,
+        servedCount: gameState.servedCount,
+        correctCount: gameState.correctCount,
+        wrongCount: gameState.wrongCount,
+        toppingCorrectCount: gameState.toppingCorrectCount,
+        status: statusLabel,
+        timestamp: new Date().toLocaleString('id-ID')
+      });
+
+      if (statusLabel === 'Game Over') {
+        document.getElementById('go-score').textContent = String(gameState.score);
+        document.getElementById('go-grade-score').textContent = String(gradeScore);
+        document.getElementById('go-served').textContent = String(gameState.servedCount);
+        document.getElementById('go-toppings').textContent = String(gameState.toppingCorrectCount);
+        renderAttemptHistoryList('gameover-history-list');
+        navigateTo('screen-gameover');
+      } else {
+        document.getElementById('res-player-meta').textContent =
+          `${currentPlayer.name} • Kelas ${currentPlayer.grade} • Absen ${currentPlayer.absen}`;
+        document.getElementById('res-score').textContent = String(gameState.score);
+        document.getElementById('res-grade-score').textContent = String(gradeScore);
+        document.getElementById('res-served').textContent = String(gameState.servedCount);
+        document.getElementById('res-quiz').textContent = `${gameState.correctCount} / ${gameState.wrongCount}`;
+        document.getElementById('res-toppings').textContent = String(gameState.toppingCorrectCount);
+
+        const evalBanner = document.getElementById('res-evaluation-banner');
+        if (gradeScore >= 85) {
+          evalBanner.textContent = 'Kategori: Sangat Baik! Kamu sangat peka memahami makna tersirat larik puisi SMP.';
+        } else if (gradeScore >= 70) {
+          evalBanner.textContent = 'Kategori: Baik! Pemahaman makna larik puisimu sudah bagus dan terus meningkat.';
+        } else {
+          evalBanner.textContent = 'Kategori: Perlu Latihan! Baca kembali catatan makna per larik di menu Materi Puisi ya.';
+        }
+
+        renderMissedLinesSummary();
+        renderAttemptHistoryList('result-history-list');
+        navigateTo('screen-result');
+      }
+    }
+
+    /**
+     * Merender daftar larik puisi yang pernah dijawab keliru oleh siswa.
+     */
+    function renderMissedLinesSummary() {
+      const missedBox = document.getElementById('res-missed-lines');
+      if (!missedBox) return;
+
+      if (gameState.missedLines.length === 0) {
+        missedBox.innerHTML = `
+          <div class="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-xs sm:text-sm font-bold text-emerald-900">
+            Hebat! Tidak ada larik puisi yang salah dijawab pada sesi ini.
+          </div>
+        `;
+      } else {
+        missedBox.innerHTML = gameState.missedLines.map((item, idx) => `
+          <div class="p-4 rounded-2xl bg-rose-50/80 border border-rose-200 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800">
+                Larik #${idx + 1} • SMP
+              </span>
+              <span class="text-xs font-bold text-[#8a6552]">“${escapeHtml(item.poemTitle)}” — ${escapeHtml(item.poet)}</span>
+            </div>
+            <p class="font-extrabold text-[#4a2e1b] text-sm">“${escapeHtml(item.line)}”</p>
+            <p class="text-xs sm:text-sm text-[#6f4c36]"><span class="font-bold text-emerald-800">Makna:</span> ${escapeHtml(item.meaning)}</p>
+          </div>
+        `).join('');
+      }
+    }
+
+    /**
+     * Menyimpan catatan percobaan baru ke localStorage tanpa menimpa data lama.
+     * @param {Object} record
+     */
+    function saveAttemptRecord(record) {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_HISTORY);
+        const list = raw ? JSON.parse(raw) : [];
+        list.unshift(record);
+        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(list));
+      } catch (err) {
+        // Abaikan jika penyimpanan lokal dibatasi
+      }
+    }
+
+    /**
+     * Merender riwayat percobaan siswa pada kontainer target.
+     * @param {string} containerId
+     */
+    function renderAttemptHistoryList(containerId) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+
+      let history = [];
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_HISTORY);
+        history = raw ? JSON.parse(raw) : [];
+      } catch (err) {
+        history = [];
+      }
+
+      if (history.length === 0) {
+        container.innerHTML = `
+          <div class="p-3 rounded-xl bg-pink-50/60 border border-pink-100 text-xs text-[#8a6552]">
+            Belum ada riwayat percobaan tersimpan.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = history.slice(0, 6).map((item, index) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-pink-100 text-xs">
+          <div>
+            <span class="font-extrabold text-[#4a2e1b]">#${history.length - index} • ${escapeHtml(item.name)}</span>
+            <span class="text-[#8a6552]">(Kelas ${escapeHtml(item.grade)} • Absen ${escapeHtml(item.absen)})</span>
+            <div class="text-[11px] text-[#9b7662]">${escapeHtml(item.timestamp)} • Status: <b>${escapeHtml(item.status)}</b></div>
+          </div>
+          <div class="text-right font-extrabold">
+            <span class="px-2.5 py-1 rounded-lg bg-pink-100 text-[#b83360]">Skor: ${item.score}</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 ml-1">Nilai: ${item.gradeScore}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateSoundUI();
+      renderMaterialList();
+      renderAttemptHistoryList('gameover-history-list');
+      renderAttemptHistoryList('result-history-list');
+      navigateTo('screen-title');
+    });
+  </script>
+</body>
+</html>
